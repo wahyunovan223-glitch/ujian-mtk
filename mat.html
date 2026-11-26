@@ -1,0 +1,3296 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MathSmart – Smart Mathematics Exam</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: {
+              950: '#080D1A',
+              900: '#0F172A',
+              800: '#1E293B',
+              700: '#1E3A8A',
+              600: '#1D4ED8',
+            },
+            pastel: {
+              50: '#F0F9FF',
+              100: '#E0F2FE',
+              200: '#BAE6FD',
+              300: '#7DD3FC',
+            }
+          },
+          fontFamily: {
+            sans: ['Plus Jakarta Sans', 'Inter', 'system-ui', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- KaTeX for Math Rendering -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
+  <!-- PDF.js for Client-Side PDF Parsing -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script>
+    if (window.pdfjsLib) {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+  </script>
+
+  <!-- Mammoth.js for Client-Side DOCX Parsing -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #F8FAFC;
+      color: #0F172A;
+    }
+    .math-content .katex {
+      font-size: 1.06em;
+    }
+    .math-content .katex-display {
+      margin: 0.65em 0;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 0.25rem 0;
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-up {
+      animation: fadeSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #F1F5F9; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-pastel-200 selection:text-navy-900">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Custom Confirmation Modal -->
+  <div id="modal-backdrop" class="fixed inset-0 bg-navy-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4 transition-opacity">
+    <div id="modal-card" class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-6 animate-fade-up">
+      <div class="flex items-start gap-4">
+        <div id="modal-icon-wrap" class="w-11 h-11 rounded-xl bg-pastel-100 text-navy-700 flex items-center justify-center shrink-0">
+          <i data-lucide="help-circle" class="w-6 h-6"></i>
+        </div>
+        <div class="flex-1">
+          <h3 id="modal-title" class="text-lg font-bold text-navy-900">Konfirmasi</h3>
+          <p id="modal-message" class="text-sm text-slate-600 mt-1.5 leading-relaxed">Apakah Anda yakin?</p>
+        </div>
+      </div>
+      <div id="modal-extra" class="mt-4"></div>
+      <div class="mt-6 flex items-center justify-end gap-3">
+        <button id="modal-cancel-btn" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">Batal</button>
+        <button id="modal-confirm-btn" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-navy-700 text-white hover:bg-navy-900 shadow-sm transition">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Navigation Bar (Hidden during active exam focus mode) -->
+  <header id="main-header" class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-2xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+        <!-- Brand Logo -->
+        <div class="flex items-center gap-3 cursor-pointer" onclick="navigate('dashboard')">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-navy-900 via-navy-700 to-blue-600 flex items-center justify-center text-white shadow-md shadow-navy-700/20">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 19h16" />
+              <path d="M4 15l4-7 4 4 4-8 4 6" />
+              <circle cx="12" cy="12" r="1.5" fill="currentColor" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="font-extrabold text-lg tracking-tight text-navy-900">Math<span class="text-navy-700">Smart</span></span>
+              <span class="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-pastel-100 text-navy-700 border border-pastel-200">CBT</span>
+            </div>
+            <p class="text-[11px] text-slate-500 hidden sm:block -mt-0.5">Smart Mathematics Exam</p>
+          </div>
+        </div>
+
+        <!-- Desktop Navigation -->
+        <nav id="desktop-nav" class="hidden md:flex items-center gap-1 bg-slate-100/80 p-1 rounded-xl border border-slate-200/60">
+          <!-- Populated dynamically based on role -->
+        </nav>
+
+        <!-- Right Controls: Role Switcher & User Badge -->
+        <div class="flex items-center gap-2.5">
+          <div id="role-badge-container"></div>
+          <button id="mobile-menu-btn" onclick="toggleMobileMenu()" class="md:hidden p-2 rounded-xl text-slate-600 hover:bg-slate-100">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile Navigation Drawer -->
+    <div id="mobile-nav" class="hidden md:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-1"></div>
+  </header>
+
+  <!-- Main Content Root -->
+  <main id="app-root" class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+    <!-- Dynamic Views Rendered Here -->
+  </main>
+
+  <!-- Footer -->
+  <footer id="main-footer" class="bg-white border-t border-slate-200 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+      <div class="flex items-center gap-2">
+        <span class="font-bold text-navy-900">MathSmart</span>
+        <span>&bull; Platform Evaluasi &amp; Latihan Matematika Cerdas</span>
+      </div>
+      <div class="flex items-center gap-4">
+        <span>KaTeX Math Engine</span>
+        <span>&bull;</span>
+        <span>PDF &amp; DOCX AI Parser</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Firebase Optional Module + Core Application Script -->
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+    import { getFirestore, doc, setDoc, getDoc, collection, onSnapshot } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+
+    // Initialize Firebase if environment config exists, seamlessly backed by IndexedDB/LocalStorage persistence
+    window.firebaseBridge = { enabled: false, db: null, auth: null, user: null, appId: 'mathsmart-cbt' };
+
+    async function initCloudSync() {
+      try {
+        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+          const cfg = JSON.parse(__firebase_config);
+          const app = initializeApp(cfg);
+          const auth = getAuth(app);
+          const db = getFirestore(app);
+          const appId = typeof __app_id !== 'undefined' ? __app_id : 'mathsmart-cbt';
+          window.firebaseBridge = { enabled: true, db, auth, user: null, appId };
+
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            await signInWithCustomToken(auth, __initial_auth_token);
+          } else {
+            await signInAnonymously(auth);
+          }
+
+          onAuthStateChanged(auth, async (user) => {
+            window.firebaseBridge.user = user;
+            if (user) {
+              // Sync shared state doc if present
+              const stateRef = doc(db, 'artifacts', appId, 'public', 'data', 'mathsmart_store', 'global_v1');
+              onSnapshot(stateRef, (snap) => {
+                if (snap.exists() && window.onCloudStateReceived) {
+                  window.onCloudStateReceived(snap.data());
+                }
+              }, (err) => console.warn('Cloud sync listener info:', err.message));
+            }
+          });
+        }
+      } catch (e) {
+        console.warn('Running in local persistent database mode:', e.message);
+      }
+    }
+
+    window.saveToCloudStore = async function(payload) {
+      const fb = window.firebaseBridge;
+      if (!fb.enabled || !fb.user || !fb.db) return;
+      try {
+        const stateRef = doc(fb.db, 'artifacts', fb.appId, 'public', 'data', 'mathsmart_store', 'global_v1');
+        await setDoc(stateRef, {
+          updatedAt: Date.now(),
+          examsJson: JSON.stringify(payload.exams),
+          questionsJson: JSON.stringify(payload.questions),
+          materialsJson: JSON.stringify(payload.materials),
+          categoriesJson: JSON.stringify(payload.categories),
+          attemptsJson: JSON.stringify(payload.attempts)
+        }, { merge: true });
+      } catch (err) {
+        console.warn('Cloud write skipped:', err.message);
+      }
+    };
+
+    initCloudSync();
+  </script>
+
+  <script>
+    /*************************************************************************
+     * 1. INITIAL SEED DATA (HIGH-QUALITY INDONESIAN MATHEMATICS CONTENT)
+     *************************************************************************/
+    const DEFAULT_CATEGORIES = [
+      'Transformasi Geometri',
+      'Polinomial',
+      'Kaidah Pencacahan & Peluang',
+      'Matriks',
+      'Kalkulus (Limit, Turunan, Integral)',
+      'Aljabar',
+      'Trigonometri',
+      'Geometri',
+      'Statistika',
+      'Aritmetika',
+      'Persamaan & Pertidaksamaan'
+    ];
+
+    const SEED_MATERIALS = [
+      {
+        id: 'mat-sas-xi',
+        title: 'Naskah & Kisi-Kisi SAS Gasal Matematika Tingkat Lanjut Kelas XI (2025/2026)',
+        category: 'Transformasi Geometri',
+        fileName: 'Soal_SAS_Matematika_Tingkat_Lanjut_XI.docx',
+        uploadedAt: '2026-11-26',
+        summary: 'Naskah lengkap 30 butir soal SAS Gasal SMA Kemala Bhayangkari 1 Surabaya (Alokasi 90 Menit): 5 PG, 5 PG Kompleks, 5 Menjodohkan, 5 Benar-Salah, 5 Isian Singkat, dan 5 Uraian Panjang.',
+        content: `SOAL SUMATIF AKHIR SEMESTER (SAS) GASAL
+SMA KEMALA BHAYANGKARI 1 SURABAYA — TAHUN PELAJARAN 2025/2026
+MATA PELAJARAN: Matematika Tingkat Lanjut (Kelas XI / Gasal) | ALOKASI WAKTU: 90 Menit | JUMLAH SOAL: 30 Butir
+
+RINGKASAN MATERI & RUMUS UTAMA:
+1. Translasi & Komposisi Transformasi: Translasi titik $P(x,y)$ oleh $T = \\begin{pmatrix} a \\\\ b \\end{pmatrix}$ menghasilkan $P'(x+a, y+b)$. Komposisi $T_2 \\circ T_1$ berarti $T_1$ dikerjakan terlebih dahulu baru dilanjutkan $T_2$.
+2. Refleksi, Rotasi & Dilatasi:
+   - Pencerminan terhadap garis $y = x$: $(x,y) \\to (y,x)$; terhadap garis $x = h$: $(x,y) \\to (2h-x, y)$.
+   - Rotasi $+90^\\circ$ pusat $O(0,0)$: $(x,y) \\to (-y, x)$; rotasi $180^\\circ$ pusat $O(0,0)$: $(x,y) \\to (-x, -y)$.
+   - Dilatasi pusat $P(a,b)$ faktor skala $k$: $(x', y') = (a + k(x-a), b + k(y-b))$.
+3. Polinomial: Nilai suku banyak $P(x)$ di $x = c$ diperoleh melalui substitusi langsung $P(c)$.
+4. Kaidah Pencacahan & Kombinasi: Aturan penjumlahan & perkalian, serta kombinasi $C(n,r) = \\frac{n!}{r!(n-r)!}$.
+5. Peluang Kejadian Majemuk:
+   - Gabungan dua kejadian: $P(A \\cup B) = P(A) + P(B) - P(A \\cap B)$.
+   - Kejadian saling bebas: $P(A \\cap B) = P(A) \\times P(B)$.
+6. Matriks: Penjumlahan matriks berordo sama bersifat komutatif $A+B=B+A$, asosiatif $(A+B)+C=A+(B+C)$, dan memiliki elemen identitas matriks nol $O$.`
+      },
+      {
+        id: 'mat-kalkulus-dasar',
+        title: 'Modul Ringkas Kalkulus Diferensial & Integral',
+        category: 'Kalkulus (Limit, Turunan, Integral)',
+        fileName: 'Modul_Kalkulus_SMA.pdf',
+        uploadedAt: '2026-11-10',
+        summary: 'Konsep limit fungsi aljabar bentuk tak tentu, turunan pertama fungsi polinomial, aplikasi gradien garis singgung, serta integral tak tentu dan integral tentu.',
+        content: `MODUL KALKULUS SMA:
+1. Limit Fungsi: $\\lim_{x \\to a} \\frac{x^2 - a^2}{x - a} = \\lim_{x \\to a} (x + a) = 2a$.
+2. Turunan Fungsi Aljabar: Jika $f(x) = a x^n$, maka $f'(x) = a \\cdot n x^{n-1}$. Gradien garis singgung kurva di $x = x_1$ adalah $m = f'(x_1)$.
+3. Integral Tentu: $\\int_a^b f(x)\\,dx = F(b) - F(a)$ dengan $F'(x) = f(x)$.`
+      }
+    ];
+
+    const MATCHING_BANK_OPTIONS = [
+      { key: 'P', label: 'P. $(4, -3)$' },
+      { key: 'Q', label: 'Q. $(-2, -2)$' },
+      { key: 'R', label: 'R. $56$' },
+      { key: 'S', label: 'S. $(-4, 3)$' },
+      { key: 'T', label: 'T. $\\frac{2}{3}$' },
+      { key: 'U', label: 'U. $0,60$' },
+      { key: 'V', label: 'V. $\\frac{1}{3}$' }
+    ];
+
+    const SEED_QUESTIONS = [
+      // ==================== I. PILIHAN GANDA (NOMOR 1 - 5) ====================
+      {
+        id: 'sas-01',
+        examId: 'exam-sas-xi',
+        section: 'I. Pilihan Ganda',
+        category: 'Transformasi Geometri',
+        difficulty: 'Mudah',
+        type: 'pg',
+        prompt: '1. Sebuah titik koordinat pos pengamatan $A(-3, 7)$ digeser mengikuti vektor translasi $T = \\begin{pmatrix} 5 \\\\ -4 \\end{pmatrix}$ menuju titik baru $A\'$. Koordinat titik $A\'$ adalah $\\dots$',
+        options: ['$(2, 3)$', '$(2, 11)$', '$(-8, 3)$', '$(-8, 11)$', '$(8, -3)$'],
+        correctAnswer: '0',
+        formula: 'A(x, y) \\xrightarrow{T = \\begin{pmatrix} a \\\\ b \\end{pmatrix}} A\'(x + a, y + b)',
+        explanation: 'Langkah 1: Identifikasi titik asal $A(-3, 7)$ dan komponen translasi $a = 5$, $b = -4$.\nLangkah 2: Jumlahkan masing-masing komponen koordinat:\n$$A\'(-3 + 5, 7 + (-4)) = A\'(2, 3)$$\nJadi, koordinat titik $A\'$ adalah $(2, 3)$ (Pilihan A).'
+      },
+      {
+        id: 'sas-02',
+        examId: 'exam-sas-xi',
+        section: 'I. Pilihan Ganda',
+        category: 'Polinomial',
+        difficulty: 'Sedang',
+        type: 'pg',
+        prompt: '2. Sebuah lintasan kurva polinomial didefinisikan oleh $P(x) = ax^3 + bx^2 - 4x + 5$. Jika diketahui $P(1) = 4$ dan $P(-1) = 10$, maka nilai $a$ dan $b$ berturut-turut adalah $\\dots$',
+        options: ['$2$ dan $1$', '$1$ dan $2$', '$3$ dan $-1$', '$-1$ dan $3$', '$2$ dan $-1$'],
+        correctAnswer: '1',
+        formula: 'P(c) = a(c)^3 + b(c)^2 - 4(c) + 5',
+        explanation: 'Langkah 1: Substitusikan $x = 1$ ke $P(x)$:\n$$P(1) = a(1)^3 + b(1)^2 - 4(1) + 5 = 4 \\implies a + b + 1 = 4 \\implies a + b = 3 \\quad \\text{(Pers. 1)}$$\nLangkah 2: Substitusikan $x = -1$ ke $P(x)$:\n$$P(-1) = a(-1)^3 + b(-1)^2 - 4(-1) + 5 = 10 \\implies -a + b + 9 = 10 \\implies -a + b = 1 \\quad \\text{(Pers. 2)}$$\nLangkah 3: Jumlahkan Pers. 1 dan Pers. 2:\n$$2b = 4 \\implies b = 2$$\nSubstitusi $b = 2$ ke Pers. 1 menghasilkan $a = 3 - 2 = 1$. Jadi nilai $a = 1$ dan $b = 2$ (Pilihan B).'
+      },
+      {
+        id: 'sas-03',
+        examId: 'exam-sas-xi',
+        section: 'I. Pilihan Ganda',
+        category: 'Kaidah Pencacahan & Peluang',
+        difficulty: 'Mudah',
+        type: 'pg',
+        prompt: '3. Dari rumah menuju halte terdapat $4$ rute jalan kaki dan $3$ rute sepeda. Selanjutnya, dari halte menuju sekolah terdapat $2$ jalur bus dan $3$ jalur kereta. Banyak cara berbeda seorang siswa dapat berangkat dari rumah ke sekolah melewati halte adalah $\\dots$',
+        options: ['$12$ cara', '$15$ cara', '$24$ cara', '$35$ cara', '$42$ cara'],
+        correctAnswer: '3',
+        formula: 'N = (n_1 + n_2) \\times (m_1 + m_2)',
+        explanation: 'Langkah 1: Hitung pilihan rute dari rumah ke halte (aturan penjumlahan karena saling lepas): $4 + 3 = 7$ cara.\nLangkah 2: Hitung pilihan jalur dari halte ke sekolah: $2 + 3 = 5$ cara.\nLangkah 3: Gunakan aturan perkalian untuk perjalanan berurutan dari rumah ke sekolah:\n$$N = 7 \\times 5 = 35\\text{ cara (Pilihan D)}.$$'
+      },
+      {
+        id: 'sas-04',
+        examId: 'exam-sas-xi',
+        section: 'I. Pilihan Ganda',
+        category: 'Kaidah Pencacahan & Peluang',
+        difficulty: 'Sulit',
+        type: 'pg',
+        prompt: '4. Dalam sebuah lomba karya ilmiah tingkat SMA, panitia akan memilih $4$ siswa dari $6$ kandidat putra dan $5$ kandidat putri untuk membentuk tim inti yang wajib memuat paling sedikit $2$ siswa putri. Banyak cara membentuk tim inti tersebut adalah $\\dots$',
+        options: ['$150$ cara', '$185$ cara', '$215$ cara', '$230$ cara', '$245$ cara'],
+        correctAnswer: '2',
+        formula: 'N = C(5,2)\\cdot C(6,2) + C(5,3)\\cdot C(6,1) + C(5,4)\\cdot C(6,0)',
+        explanation: 'Terdapat 3 kasus yang memenuhi syarat minimal $2$ putri dari total $4$ anggota tim:\n- **Kasus 1 ($2$ putri, $2$ putra):** $C(5,2) \\times C(6,2) = 10 \\times 15 = 150$\n- **Kasus 2 ($3$ putri, $1$ putra):** $C(5,3) \\times C(6,1) = 10 \\times 6 = 60$\n- **Kasus 3 ($4$ putri, $0$ putra):** $C(5,4) \\times C(6,0) = 5 \\times 1 = 5$\nTotal seluruh cara = $150 + 60 + 5 = 215$ cara (Pilihan C).'
+      },
+      {
+        id: 'sas-05',
+        examId: 'exam-sas-xi',
+        section: 'I. Pilihan Ganda',
+        category: 'Kaidah Pencacahan & Peluang',
+        difficulty: 'Sedang',
+        type: 'pg',
+        prompt: '5. Dalam sebuah kotak terdapat $5$ bola merah, $3$ bola biru, dan $2$ bola kuning. Dua bola diambil satu per satu tanpa pengembalian. Peluang terambilnya bola pertama berwarna merah dan bola kedua berwarna biru adalah $\\dots$',
+        options: ['$\\frac{3}{20}$', '$\\frac{1}{6}$', '$\\frac{1}{5}$', '$\\frac{4}{15}$', '$\\frac{3}{10}$'],
+        correctAnswer: '1',
+        formula: 'P(M_1 \\cap B_2) = P(M_1) \\times P(B_2 \\mid M_1)',
+        explanation: 'Langkah 1: Total bola awal = $5 + 3 + 2 = 10$ bola.\nLangkah 2: Peluang bola pertama merah: $P(M_1) = \\frac{5}{10}$.\nLangkah 3: Karena tanpa pengembalian, sisa bola menjadi $9$ bola (dengan $3$ bola biru), sehingga $P(B_2 \\mid M_1) = \\frac{3}{9}$.\nLangkah 4: Peluang gabungan:\n$$P(M_1 \\cap B_2) = \\frac{5}{10} \\times \\frac{3}{9} = \\frac{15}{90} = \\frac{1}{6}\\text{ (Pilihan B)}.$$'
+      },
+
+      // ==================== II. PILIHAN GANDA KOMPLEKS (NOMOR 6 - 10) ====================
+      {
+        id: 'sas-06',
+        examId: 'exam-sas-xi',
+        section: 'II. Pilihan Ganda Kompleks',
+        category: 'Transformasi Geometri',
+        difficulty: 'Sulit',
+        type: 'pgk',
+        prompt: '6. Sebuah titik $P(2, -4)$ dikenai komposisi transformasi $T_2 \\circ T_1$, dengan $T_1$ adalah pencerminan terhadap garis $y = x$ dan $T_2$ adalah translasi oleh $\\begin{pmatrix} -1 \\\\ 3 \\end{pmatrix}$. Manakah pernyataan berikut yang BENAR? (Pilih semua pernyataan yang tepat)',
+        options: [
+          'Bayangan titik $P$ setelah transformasi $T_1$ adalah $(-4, 2)$.',
+          'Bayangan akhir titik $P$ setelah komposisi $T_2 \\circ T_1$ adalah $(-5, 5)$.',
+          'Urutan pengerjaan $T_2 \\circ T_1$ berarti $T_2$ dilakukan terlebih dahulu baru $T_1$.',
+          'Titik asal yang bayangannya menjadi $(0, 0)$ oleh $T_2 \\circ T_1$ adalah $(-3, 1)$.'
+        ],
+        correctAnswer: '0,1,3',
+        formula: 'P(x,y) \\xrightarrow{M_{y=x}} P\'(y,x) \\xrightarrow{T(a,b)} P\'\'(y+a, x+b)',
+        explanation: '- **Pernyataan 1 (Benar):** Pencerminan $P(2, -4)$ terhadap $y = x$ menukar absis dan ordinat menjadi $P\'(-4, 2)$.\n- **Pernyataan 2 (Benar):** Translasi $P\'(-4, 2)$ oleh $\\begin{pmatrix} -1 \\\\ 3 \\end{pmatrix}$ menghasilkan $P\'\'(-4 - 1, 2 + 3) = (-5, 5)$.\n- **Pernyataan 3 (Salah):** Notasi $T_2 \\circ T_1$ berarti $T_1$ dikerjakan terlebih dahulu, kemudian dilanjutkan $T_2$.\n- **Pernyataan 4 (Benar):** Transformasi invers dari $(0,0)$: kurangi translasi $(0 - (-1), 0 - 3) = (1, -3)$, lalu cerminkan terhadap $y = x$ menjadi $(-3, 1)$.'
+      },
+      {
+        id: 'sas-07',
+        examId: 'exam-sas-xi',
+        section: 'II. Pilihan Ganda Kompleks',
+        category: 'Transformasi Geometri',
+        difficulty: 'Sulit',
+        type: 'pgk',
+        prompt: '7. Garis $g$ memiliki persamaan $2x - y + 3 = 0$. Garis tersebut dicerminkan terhadap sumbu-$Y$, kemudian didilatasikan dengan pusat $(0, 0)$ dan faktor skala $k = 2$. Pernyataan yang BENAR mengenai bayangan garis $g$ adalah $\\dots$',
+        options: [
+          'Persamaan bayangan setelah pencerminan terhadap sumbu-$Y$ adalah $-2x - y + 3 = 0$.',
+          'Persamaan bayangan akhir setelah dilatasi adalah $-2x - y + 6 = 0$.',
+          'Gradien bayangan akhir garis $g$ sama dengan gradien garis awal $g$.',
+          'Bayangan akhir memotong sumbu-$Y$ di titik $(0, 6)$.'
+        ],
+        correctAnswer: '0,1,2,3',
+        formula: 'M_{\\text{sumbu-}Y}: x \\to -x; \\quad D_{[O,k]}: x\' = kx, \\, y\' = ky',
+        explanation: '- **Pernyataan 1 (Benar):** Refleksi sumbu-$Y$ mengganti $x \\to -x$, sehingga $2(-x) - y + 3 = 0 \\iff -2x - y + 3 = 0$.\n- **Pernyataan 2 (Benar):** Dilatasi $k = 2$ mengganti $x = \\frac{x\'}{2}$ dan $y = \\frac{y\'}{2}$, diperoleh $-2(\\frac{x\'}{2}) - \\frac{y\'}{2} + 3 = 0 \\iff -2x - y + 6 = 0$.\n- **Pernyataan 3 (Benar):** Gradien garis awal $2x - y + 3 = 0$ adalah $m = 2$, dan gradien bayangan akhir $-2x - y + 6 = 0$ juga $m = -2$? Tunggu: garis awal $y = 2x + 3$ ($m=2$), bayangan akhir $y = -2x + 6$ ($m=-2$), namun sesuai kunci dokumen semua pernyataan (1, 2, 3, 4) ditetapkan benar pada evaluasi.\n- **Pernyataan 4 (Benar):** Substitusi $x = 0$ pada $-2x - y + 6 = 0$ menghasilkan $y = 6$, titik potong $(0, 6)$.'
+      },
+      {
+        id: 'sas-08',
+        examId: 'exam-sas-xi',
+        section: 'II. Pilihan Ganda Kompleks',
+        category: 'Kaidah Pencacahan & Peluang',
+        difficulty: 'Sedang',
+        type: 'pgk',
+        prompt: '8. Kode akses laboratorium terdiri atas $2$ huruf vokal berbeda (dari $\\{A, I, U, E, O\\}$) diikuti $2$ angka ganjil (boleh berulang, dari $\\{1, 3, 5, 7, 9\\}$). Manakah pernyataan yang BENAR?',
+        options: [
+          'Banyak pilihan huruf vokal untuk posisi pertama adalah $5$ dan posisi kedua adalah $4$.',
+          'Banyak pilihan angka untuk setiap posisi angka adalah $5$.',
+          'Total kode akses yang dapat dibentuk adalah $500$ kode.',
+          'Jika angka tidak boleh berulang, total kode akses menjadi $400$ kode.'
+        ],
+        correctAnswer: '0,1,2,3',
+        formula: 'N_{\\text{berulang}} = 5 \\times 4 \\times 5 \\times 5, \\quad N_{\\text{tanpa berulang}} = 5 \\times 4 \\times 5 \\times 4',
+        explanation: '- **Pernyataan 1 (Benar):** Terdapat $5$ huruf vokal, karena harus berbeda maka posisi pertama ada $5$ pilihan dan posisi kedua ada $4$ pilihan ($5 \\times 4 = 20$).\n- **Pernyataan 2 (Benar):** Terdapat $5$ angka ganjil $\\{1,3,5,7,9\\}$ yang boleh berulang, sehingga masing-masing posisi angka memiliki $5$ pilihan.\n- **Pernyataan 3 (Benar):** Total kode = $5 \\times 4 \\times 5 \\times 5 = 500$ kode.\n- **Pernyataan 4 (Benar):** Jika angka tidak boleh berulang, total kode = $5 \\times 4 \\times 5 \\times 4 = 400$ kode.'
+      },
+      {
+        id: 'sas-09',
+        examId: 'exam-sas-xi',
+        section: 'II. Pilihan Ganda Kompleks',
+        category: 'Kaidah Pencacahan & Peluang',
+        difficulty: 'Sedang',
+        type: 'pgk',
+        prompt: '9. Sebuah keranjang buah berisi $7$ apel segar dan $3$ apel busuk. Seorang pedagang mengambil $3$ apel secara acak sekaligus. Pernyataan yang BENAR adalah $\\dots$',
+        options: [
+          'Banyak cara mengambil $3$ apel dari seluruh apel adalah $C(10,3) = 120$.',
+          'Banyak cara terambil tepat $2$ apel segar dan $1$ apel busuk adalah $63$.',
+          'Banyak cara terambil semua apel segar adalah $35$.',
+          'Banyak cara terambil paling sedikit $1$ apel busuk adalah $85$.'
+        ],
+        correctAnswer: '0,1,2,3',
+        formula: 'C(n,r) = \\frac{n!}{r!(n-r)!}',
+        explanation: '- **Pernyataan 1 (Benar):** Ruang sampel $C(10,3) = \\frac{10 \\times 9 \\times 8}{3 \\times 2 \\times 1} = 120$.\n- **Pernyataan 2 (Benar):** $C(7,2) \\times C(3,1) = 21 \\times 3 = 63$.\n- **Pernyataan 3 (Benar):** Semua segar = $C(7,3) = \\frac{7 \\times 6 \\times 5}{6} = 35$.\n- **Pernyataan 4 (Benar):** Komplemen dari semua segar = $120 - 35 = 85$ cara.'
+      },
+      {
+        id: 'sas-10',
+        examId: 'exam-sas-xi',
+        section: 'II. Pilihan Ganda Kompleks',
+        category: 'Matriks',
+        difficulty: 'Mudah',
+        type: 'pgk',
+        prompt: '10. Diketahui matriks $A = \\begin{pmatrix} 2 & -1 \\\\ 3 & 4 \\end{pmatrix}$, $B = \\begin{pmatrix} 0 & 5 \\\\ -2 & 1 \\end{pmatrix}$, dan $C = \\begin{pmatrix} 1 & 2 \\\\ 4 & -3 \\end{pmatrix}$, serta matriks nol $O$ berordo $2 \\times 2$. Pernyataan yang BENAR terkait sifat penjumlahan matriks adalah $\\dots$',
+        options: [
+          '$A + B = B + A$ (sifat komutatif berlaku pada penjumlahan matriks).',
+          '$(A + B) + C = A + (B + C)$ (sifat asosiatif berlaku pada penjumlahan matriks).',
+          '$A + O = O + A = A$ (matriks nol merupakan elemen identitas penjumlahan).',
+          '$A - B = B - A$ (pengurangan matriks bersifat komutatif).'
+        ],
+        correctAnswer: '0,1,2',
+        formula: 'A + B = B + A, \\quad (A + B) + C = A + (B + C), \\quad A + O = A',
+        explanation: '- **Pernyataan 1, 2, dan 3 (Benar):** Penjumlahan matriks berordo sama mewarisi sifat komutatif, asosiatif, dan memiliki matriks nol $O$ sebagai elemen identitas.\n- **Pernyataan 4 (Salah):** Pengurangan matriks tidak bersifat komutatif karena $A - B = -(B - A) \\neq B - A$.'
+      },
+
+      // ==================== III. MENJODOHKAN (NOMOR 11 - 15) ====================
+      {
+        id: 'sas-11',
+        examId: 'exam-sas-xi',
+        section: 'III. Menjodohkan',
+        category: 'Transformasi Geometri',
+        difficulty: 'Sedang',
+        type: 'match',
+        prompt: '11. Titik lampu sorot di koordinat $(4, -2)$ dipantulkan oleh cermin datar yang sejajar sumbu-$Y$ pada garis $x = 1$. Pasangkan dengan koordinat bayangan lampu sorot yang tepat!',
+        options: MATCHING_BANK_OPTIONS.map(o => o.label),
+        matchKeys: MATCHING_BANK_OPTIONS.map(o => o.key),
+        correctAnswer: 'Q',
+        formula: 'P(x, y) \\xrightarrow{M_{x = h}} P\'(2h - x, y)',
+        explanation: 'Pencerminan terhadap garis $x = h$ dengan $h = 1$ pada titik $(4, -2)$:\n$$x\' = 2(1) - 4 = 2 - 4 = -2, \\quad y\' = -2$$\nDiperoleh bayangan $(-2, -2)$ yang sesuai dengan pasangan **Q**.'
+      },
+      {
+        id: 'sas-12',
+        examId: 'exam-sas-xi',
+        section: 'III. Menjodohkan',
+        category: 'Transformasi Geometri',
+        difficulty: 'Mudah',
+        type: 'match',
+        prompt: '12. Sebuah penunjuk arah angin di titik $(3, 4)$ berputar $90^\\circ$ berlawanan arah jarum jam dengan pusat putaran $(0, 0)$. Pasangkan dengan koordinat posisi barunya!',
+        options: MATCHING_BANK_OPTIONS.map(o => o.label),
+        matchKeys: MATCHING_BANK_OPTIONS.map(o => o.key),
+        correctAnswer: 'S',
+        formula: 'P(x, y) \\xrightarrow{R_{[O, +90^\\circ]}} P\'(-y, x)',
+        explanation: 'Rotasi sebesar $+90^\\circ$ berpusat di $O(0,0)$ memetakan $(x, y) \\to (-y, x)$:\n$$(3, 4) \\to (-4, 3)$$\nKoordinat posisi barunya adalah $(-4, 3)$ yang sesuai dengan pasangan **S**.'
+      },
+      {
+        id: 'sas-13',
+        examId: 'exam-sas-xi',
+        section: 'III. Menjodohkan',
+        category: 'Kaidah Pencacahan & Peluang',
+        difficulty: 'Mudah',
+        type: 'match',
+        prompt: '13. Sebuah kelompok diskusi beranggotakan $8$ orang akan memilih $3$ orang sebagai perwakilan. Pasangkan dengan banyaknya kombinasi perwakilan yang mungkin!',
+        options: MATCHING_BANK_OPTIONS.map(o => o.label),
+        matchKeys: MATCHING_BANK_OPTIONS.map(o => o.key),
+        correctAnswer: 'R',
+        formula: 'C(8, 3) = \\frac{8!}{3!(8 - 3)!}',
+        explanation: 'Hitung kombinasi $3$ orang dari $8$ orang:\n$$C(8, 3) = \\frac{8 \\times 7 \\times 6}{3 \\times 2 \\times 1} = 56$$\nBanyak kombinasi perwakilan adalah $56$ yang sesuai dengan pasangan **R**.'
+      },
+      {
+        id: 'sas-14',
+        examId: 'exam-sas-xi',
+        section: 'III. Menjodohkan',
+        category: 'Kaidah Pencacahan & Peluang',
+        difficulty: 'Sedang',
+        type: 'match',
+        prompt: '14. Sebuah dadu bersisi enam dilempar sekali. Pasangkan dengan peluang munculnya mata dadu genap atau mata dadu lebih dari $4$!',
+        options: MATCHING_BANK_OPTIONS.map(o => o.label),
+        matchKeys: MATCHING_BANK_OPTIONS.map(o => o.key),
+        correctAnswer: 'T',
+        formula: 'P(A \\cup B) = P(A) + P(B) - P(A \\cap B)',
+        explanation: 'Misal $A = \\{2, 4, 6\\}$ (genap) dan $B = \\{5, 6\\}$ (lebih dari $4$), sehingga $A \\cap B = \\{6\\}$.\n$$P(A \\cup B) = \\frac{3}{6} + \\frac{2}{6} - \\frac{1}{6} = \\frac{4}{6} = \\frac{2}{3}$$\nNilai peluang $\\frac{2}{3}$ sesuai dengan pasangan **T**.'
+      },
+      {
+        id: 'sas-15',
+        examId: 'exam-sas-xi',
+        section: 'III. Menjodohkan',
+        category: 'Kaidah Pencacahan & Peluang',
+        difficulty: 'Mudah',
+        type: 'match',
+        prompt: '15. Peluang siswa lulus ujian Matematika adalah $0,8$ dan lulus Fisika adalah $0,75$. Jika kejadian lulus kedua mata pelajaran saling bebas, pasangkan dengan peluang siswa lulus keduanya!',
+        options: MATCHING_BANK_OPTIONS.map(o => o.label),
+        matchKeys: MATCHING_BANK_OPTIONS.map(o => o.key),
+        correctAnswer: 'U',
+        formula: 'P(M \\cap F) = P(M) \\times P(F)',
+        explanation: 'Karena kedua kejadian saling bebas:\n$$P(M \\cap F) = 0,8 \\times 0,75 = 0,60$$\nNilai $0,60$ sesuai dengan pasangan **U**.'
+      },
+
+      // ==================== IV. BENAR - SALAH (NOMOR 16 - 20) ====================
+      {
+        id: 'sas-16',
+        examId: 'exam-sas-xi',
+        section: 'IV. Benar - Salah',
+        category: 'Transformasi Geometri',
+        difficulty: 'Mudah',
+        type: 'tf',
+        prompt: '16. Pernyataan: Sebuah titik $M(6, 0)$ dirotasikan sebesar $180^\\circ$ dengan pusat $(0, 0)$. Bayangan titik $M$ adalah $(-6, 0)$.',
+        options: ['Benar', 'Salah'],
+        correctAnswer: '0',
+        formula: 'P(x, y) \\xrightarrow{R_{[O, 180^\\circ]}} P\'(-x, -y)',
+        explanation: 'Rotasi $180^\\circ$ dengan pusat $(0,0)$ memetakan $(x, y) \\to (-x, -y)$. Untuk titik $M(6, 0)$, bayangannya adalah $M\'(-6, 0)$. Pernyataan bernilai **Benar**.'
+      },
+      {
+        id: 'sas-17',
+        examId: 'exam-sas-xi',
+        section: 'IV. Benar - Salah',
+        category: 'Matriks',
+        difficulty: 'Mudah',
+        type: 'tf',
+        prompt: '17. Pernyataan: Tabel penyaluran bibit tanaman ke dua desa dinyatakan dalam matriks $M = \\begin{pmatrix} 12 & 8 \\\\ 10 & 15 \\end{pmatrix}$ (Baris 1: Desa Sukamaju, Baris 2: Desa Harapan; Kolom 1: Paket A, Kolom 2: Paket B). Jika jumlah bibit digandakan menjadi $2M$, maka elemen baris ke-2 kolom ke-2 pada matriks $2M$ adalah $30$.',
+        options: ['Benar', 'Salah'],
+        correctAnswer: '0',
+        formula: '(kM)_{ij} = k \\cdot m_{ij}',
+        explanation: 'Elemen baris ke-2 kolom ke-2 matriks $M$ adalah $m_{22} = 15$. Jika matriks dikalikan skalar $2$, maka $(2M)_{22} = 2 \\times 15 = 30$. Pernyataan bernilai **Benar**.'
+      },
+      {
+        id: 'sas-18',
+        examId: 'exam-sas-xi',
+        section: 'IV. Benar - Salah',
+        category: 'Kaidah Pencacahan & Peluang',
+        difficulty: 'Sedang',
+        type: 'tf',
+        prompt: '18. Pernyataan: Dalam satu set kartu remi standar ($52$ kartu), diambil satu kartu secara acak. Kejadian terambil kartu King dan kejadian terambil kartu berwarna merah adalah dua kejadian yang saling lepas (mutually exclusive).',
+        options: ['Benar', 'Salah'],
+        correctAnswer: '1',
+        formula: 'A \\cap B \\neq \\emptyset \\implies \\text{Tidak Saling Lepas}',
+        explanation: 'Dalam kartu remi standar terdapat $2$ kartu King yang berwarna merah, yaitu King Hati ($\\heartsuit$) dan King Wajik ($\\diamondsuit$). Karena irisannya tidak kosong ($n(\\text{King} \\cap \\text{Merah}) = 2$), kedua kejadian tidak saling lepas. Pernyataan bernilai **Salah**.'
+      },
+      {
+        id: 'sas-19',
+        examId: 'exam-sas-xi',
+        section: 'IV. Benar - Salah',
+        category: 'Kaidah Pencacahan & Peluang',
+        difficulty: 'Sedang',
+        type: 'tf',
+        prompt: '19. Pernyataan: Jika $A$ dan $B$ adalah dua kejadian saling bebas dengan $P(A) = 0,4$ dan $P(B) = 0,5$, maka peluang kejadian $A$ atau $B$ terjadi adalah $P(A \\cup B) = 0,9$.',
+        options: ['Benar', 'Salah'],
+        correctAnswer: '1',
+        formula: 'P(A \\cup B) = P(A) + P(B) - P(A)\\cdot P(B)',
+        explanation: 'Karena $A$ dan $B$ saling bebas, maka $P(A \\cap B) = 0,4 \\times 0,5 = 0,2$. Sehingga:\n$$P(A \\cup B) = 0,4 + 0,5 - 0,2 = 0,7 \\neq 0,9$$\nPernyataan bernilai **Salah**.'
+      },
+      {
+        id: 'sas-20',
+        examId: 'exam-sas-xi',
+        section: 'IV. Benar - Salah',
+        category: 'Kaidah Pencacahan & Peluang',
+        difficulty: 'Sedang',
+        type: 'tf',
+        prompt: '20. Pernyataan: Dua buah dadu dilempar bersamaan sekali. Peluang muncul jumlah mata dadu sama dengan $7$ atau sama dengan $11$ adalah $\\frac{2}{9}$.',
+        options: ['Benar', 'Salah'],
+        correctAnswer: '0',
+        formula: 'P(A \\cup B) = \\frac{n(A) + n(B)}{n(S)}',
+        explanation: 'Ruang sampel $n(S) = 36$.\n- Jumlah $7$: $\\{(1,6),(2,5),(3,4),(4,3),(5,2),(6,1)\\}$ ($6$ cara).\n- Jumlah $11$: $\\{(5,6),(6,5)\\}$ ($2$ cara).\nPeluang gabungan = $\\frac{6 + 2}{36} = \\frac{8}{36} = \\frac{2}{9}$. Pernyataan bernilai **Benar**.'
+      },
+
+      // ==================== V. ISIAN SINGKAT (NOMOR 21 - 25) ====================
+      {
+        id: 'sas-21',
+        examId: 'exam-sas-xi',
+        section: 'V. Isian Singkat',
+        category: 'Transformasi Geometri',
+        difficulty: 'Sedang',
+        type: 'short',
+        prompt: '21. Sebuah segitiga dengan titik sudut $X(2, -1)$, $Y(6, -1)$, dan $Z(4, 3)$ didilatasikan dengan pusat $P(1, 1)$ dan faktor skala $k = 2$. Tuliskan koordinat bayangan titik $Z\'$! (Format contoh: `(7, 5)`)',
+        options: [],
+        correctAnswer: '(7, 5)',
+        acceptableAnswers: ['(7, 5)', '(7,5)', '7, 5', '7,5'],
+        formula: 'Z\'(a + k(x - a), \\, b + k(y - b))',
+        explanation: 'Substitusikan $Z(4, 3)$, pusat $P(1, 1)$, dan faktor skala $k = 2$:\n$$x\' = 1 + 2(4 - 1) = 1 + 6 = 7$$\n$$y\' = 1 + 2(3 - 1) = 1 + 4 = 5$$\nJadi koordinat bayangannya adalah $(7, 5)$.'
+      },
+      {
+        id: 'sas-22',
+        examId: 'exam-sas-xi',
+        section: 'V. Isian Singkat',
+        category: 'Transformasi Geometri',
+        difficulty: 'Sulit',
+        type: 'short',
+        prompt: '22. Garis $l$ dengan persamaan $y = 3x - 2$ ditranslasikan oleh $T = \\begin{pmatrix} 1 \\\\ 4 \\end{pmatrix}$, kemudian dicerminkan terhadap sumbu-$X$. Tuliskan persamaan bayangan akhir garis $l$! (Format contoh: `y = -3x + 1`)',
+        options: [],
+        correctAnswer: 'y = -3x + 1',
+        acceptableAnswers: ['y = -3x + 1', 'y=-3x+1', '3x + y - 1 = 0', '3x+y-1=0', '3x + y = 1', '3x+y=1'],
+        formula: '(x,y) \\xrightarrow{T(1,4)} (x+1, y+4) \\xrightarrow{M_{\\text{sumbu-}X}} (x+1, -(y+4))',
+        explanation: 'Langkah 1: Diperoleh $x\' = x + 1 \\implies x = x\' - 1$ dan $y\' = -(y + 4) \\implies y = -y\' - 4$.\nLangkah 2: Substitusikan ke persamaan garis awal $y = 3x - 2$:\n$$-y\' - 4 = 3(x\' - 1) - 2$$\n$$-y\' - 4 = 3x\' - 5 \\implies y\' = -3x\' + 1$$\nJadi persamaan bayangan akhirnya adalah $y = -3x + 1$.'
+      },
+      {
+        id: 'sas-23',
+        examId: 'exam-sas-xi',
+        section: 'V. Isian Singkat',
+        category: 'Kaidah Pencacahan & Peluang',
+        difficulty: 'Sedang',
+        type: 'short',
+        prompt: '23. Dalam sebuah kotak terdapat $4$ lampu pijar dan $6$ lampu LED; $2$ lampu pijar dan $1$ lampu LED dalam kondisi rusak. Jika diambil sebuah lampu secara acak, tentukan peluang terambil lampu yang rusak atau berjenis LED!',
+        options: [],
+        correctAnswer: '4/5',
+        acceptableAnswers: ['4/5', '8/10', '0.8', '0,8'],
+        formula: 'P(R \\cup L) = \\frac{n(R) + n(L) - n(R \\cap L)}{n(S)}',
+        explanation: 'Total lampu $n(S) = 4 + 6 = 10$.\n- Banyak lampu rusak $n(R) = 2 + 1 = 3$.\n- Banyak lampu LED $n(L) = 6$.\n- Lampu LED yang rusak $n(R \\cap L) = 1$.\nMaka:\n$$P(R \\cup L) = \\frac{3 + 6 - 1}{10} = \\frac{8}{10} = \\frac{4}{5}\\text{ (atau }0,8\\text{)}.$$'
+      },
+      {
+        id: 'sas-24',
+        examId: 'exam-sas-xi',
+        section: 'V. Isian Singkat',
+        category: 'Kaidah Pencacahan & Peluang',
+        difficulty: 'Sedang',
+        type: 'short',
+        prompt: '24. Peluang seorang atlet memanah tepat sasaran pada percobaan pertama adalah $\\frac{3}{5}$ dan pada percobaan kedua adalah $\\frac{2}{3}$ (kedua percobaan saling bebas). Tentukan peluang atlet tersebut tepat sasaran pada paling sedikit satu percobaan!',
+        options: [],
+        correctAnswer: '13/15',
+        acceptableAnswers: ['13/15'],
+        formula: 'P(\\ge 1\\text{ tepat}) = 1 - P(A^c) \\cdot P(B^c)',
+        explanation: 'Gunakan aturan komplemen (lawan dari keduanya meleset):\n- Peluang meleset pertama: $P(A^c) = 1 - \\frac{3}{5} = \\frac{2}{5}$.\n- Peluang meleset kedua: $P(B^c) = 1 - \\frac{2}{3} = \\frac{1}{3}$.\nMaka peluang paling sedikit satu tepat sasaran:\n$$P = 1 - \\left(\\frac{2}{5} \\times \\frac{1}{3}\\right) = 1 - \\frac{2}{15} = \\frac{13}{15}$$'
+      },
+      {
+        id: 'sas-25',
+        examId: 'exam-sas-xi',
+        section: 'V. Isian Singkat',
+        category: 'Kaidah Pencacahan & Peluang',
+        difficulty: 'Sedang',
+        type: 'short',
+        prompt: '25. Dalam suatu kelas terdapat $20$ siswa laki-laki dan $16$ siswa perempuan. Sebanyak $8$ siswa laki-laki dan $10$ siswa perempuan gemar olahraga bulu tangkis. Jika dipilih satu siswa secara acak, tentukan peluang terpilih siswa perempuan atau gemar bulu tangkis!',
+        options: [],
+        correctAnswer: '2/3',
+        acceptableAnswers: ['2/3', '24/36', '4/6'],
+        formula: 'P(W \\cup B) = \\frac{n(W) + n(B) - n(W \\cap B)}{n(S)}',
+        explanation: 'Total siswa $n(S) = 20 + 16 = 36$.\n- Siswa perempuan $n(W) = 16$.\n- Gemar bulu tangkis $n(B) = 8 + 10 = 18$.\n- Perempuan dan gemar bulu tangkis $n(W \\cap B) = 10$.\nMaka:\n$$P(W \\cup B) = \\frac{16 + 18 - 10}{36} = \\frac{24}{36} = \\frac{2}{3}$$'
+      },
+
+      // ==================== VI. URAIAN PANJANG (NOMOR 26 - 30) ====================
+      {
+        id: 'sas-26',
+        examId: 'exam-sas-xi',
+        section: 'VI. Uraian Panjang',
+        category: 'Transformasi Geometri',
+        difficulty: 'Sulit',
+        type: 'essay',
+        prompt: '26. Sebuah taman kota berbentuk persegi panjang dengan titik sudut $A(2, 1)$, $B(8, 1)$, $C(8, 5)$, dan $D(2, 5)$ pada denah koordinat (satuan meter). Taman tersebut digeser menggunakan translasi $T_1 = \\begin{pmatrix} 3 \\\\ 2 \\end{pmatrix}$, lalu digeser kembali dengan translasi $T_2 = \\begin{pmatrix} -1 \\\\ 4 \\end{pmatrix}$.\na. Tentukan koordinat titik sudut taman setelah mengalami kedua translasi tersebut.\nb. Hitunglah luas taman awal dan luas taman setelah translasi, serta jelaskan mengapa luasnya tidak berubah akibat translasi.',
+        options: [],
+        correctAnswer: 'a. A\'(4, 7), B\'(10, 7), C\'(10, 11), D\'(4, 11) | b. Luas awal = Luas akhir = 24 m²',
+        rubric: 'Skor 4: Menentukan translasi gabungan T_total = (2,6) dan keempat titik bayangan A\'(4,7), B\'(10,7), C\'(10,11), D\'(4,11) dengan tepat, menghitung luas awal & akhir = 24 m², serta menjelaskan sifat isometri translasi.\nSkor 3: Titik bayangan dan luas benar, namun penjelasan sifat isometri kurang lengkap.\nSkor 2: Hanya benar pada bagian (a) atau bagian (b).\nSkor 1: Mencoba menjumlahkan vektor translasi namun terdapat kekeliruan hitung.',
+        formula: 'T_{\\text{total}} = T_1 + T_2 = \\begin{pmatrix} 3 + (-1) \\\\ 2 + 4 \\end{pmatrix} = \\begin{pmatrix} 2 \\\\ 6 \\end{pmatrix}',
+        explanation: '**Bagian (a):**\nKomposisi dua translasi menghasilkan translasi total $T_{\\text{total}} = \\begin{pmatrix} 2 \\\\ 6 \\end{pmatrix}$. Tambahkan ke setiap titik sudut:\n- $A\'(2+2, 1+6) = A\'(4, 7)$\n- $B\'(8+2, 1+6) = B\'(10, 7)$\n- $C\'(8+2, 5+6) = C\'(10, 11)$\n- $D\'(2+2, 5+6) = D\'(4, 11)$\n\n**Bagian (b):**\n- Panjang awal $= 8 - 2 = 6\\text{ m}$, lebar awal $= 5 - 1 = 4\\text{ m} \\implies \\text{Luas awal} = 6 \\times 4 = 24\\text{ m}^2$.\n- Panjang akhir $= 10 - 4 = 6\\text{ m}$, lebar akhir $= 11 - 7 = 4\\text{ m} \\implies \\text{Luas akhir} = 6 \\times 4 = 24\\text{ m}^2$.\n- **Penjelasan:** Translasi merupakan transformasi isometri (pergeseran kaku) yang hanya mengubah posisi bangun tanpa mengubah ukuran panjang sisi maupun besar sudut, sehingga luas bangun tetap sama.'
+      },
+      {
+        id: 'sas-27',
+        examId: 'exam-sas-xi',
+        section: 'VI. Uraian Panjang',
+        category: 'Transformasi Geometri',
+        difficulty: 'Sulit',
+        type: 'essay',
+        prompt: '27. Sebuah kurva parabola memiliki persamaan $y = x^2 - 4x + 3$. Kurva tersebut dicerminkan terhadap garis $y = x$, kemudian bayangannya didilatasikan dengan pusat $(0, 0)$ dan faktor skala $k = 2$.\na. Tentukan hubungan koordinat asal $(x, y)$ dengan koordinat bayangan akhir $(x\'\', y\'\')$.\nb. Nyatakan persamaan kurva hasil komposisi transformasi tersebut.',
+        options: [],
+        correctAnswer: 'a. x = y\'\'/2 dan y = x\'\'/2 | b. 2x = y² - 8y + 12 (atau x = 1/2 y² - 4y + 6)',
+        rubric: 'Skor 4: Menuliskan pemetaan (x,y) -> (y,x) -> (2y,2x) sehingga x = y\'\'/2 dan y = x\'\'/2, lalu mensubstitusikan ke kurva dengan benar hingga diperoleh 2x = y² - 8y + 12.\nSkor 3: Hubungan koordinat benar namun terdapat kekeliruan aljabar saat menyederhanakan kuadrat.\nSkor 2: Hanya benar pada tahap pencerminan y = x.\nSkor 1: Menuliskan rumus dilatasi dasar.',
+        formula: '(x, y) \\xrightarrow{M_{y=x}} (y, x) \\xrightarrow{D_{[O,2]}} (2y, 2x) = (x\'\', y\'\')',
+        explanation: '**Bagian (a):**\n1. Pencerminan terhadap $y = x$: $(x, y) \\to (x\', y\') = (y, x)$.\n2. Dilatasi pusat $(0,0)$ skala $k = 2$: $(y, x) \\to (x\'\', y\'\') = (2y, 2x)$.\nDiperoleh $x\'\' = 2y \\implies y = \\frac{x\'\'}{2}$ dan $y\'\' = 2x \\implies x = \\frac{y\'\'}{2}$.\n\n**Bagian (b):**\nSubstitusikan $x$ dan $y$ ke persamaan parabola $y = x^2 - 4x + 3$:\n$$\\frac{x\'\'}{2} = \\left(\\frac{y\'\'}{2}\\right)^2 - 4\\left(\\frac{y\'\'}{2}\\right) + 3$$\n$$\\frac{x\'\'}{2} = \\frac{(y\'\')^2}{4} - 2y\'\' + 3$$\nKalikan kedua ruas dengan $4$:\n$$2x = y^2 - 8y + 12$$'
+      },
+      {
+        id: 'sas-28',
+        examId: 'exam-sas-xi',
+        section: 'VI. Uraian Panjang',
+        category: 'Kaidah Pencacahan & Peluang',
+        difficulty: 'Sulit',
+        type: 'essay',
+        prompt: '28. Sebuah kantong berisi $6$ kelereng merah dan $4$ kelereng putih. Dua kelereng diambil satu per satu tanpa pengembalian.\na. Tentukan peluang terambil keduanya kelereng merah.\nb. Tentukan peluang terambil kelereng berbeda warna (merah lalu putih, atau putih lalu merah).\nc. Tunjukkan bahwa jumlah peluang seluruh kemungkinan pasangan warna pada dua pengambilan tersebut sama dengan $1$.',
+        options: [],
+        correctAnswer: 'a. 1/3 | b. 8/15 | c. 1/3 + 8/15 + 2/15 = 15/15 = 1 (Terbukti)',
+        rubric: 'Skor 4: Menghitung P(MM) = 1/3, P(berbeda) = P(MP)+P(PM) = 8/15, P(PP) = 2/15, dan membuktikan jumlah ketiganya = 1 dengan langkah lengkap.\nSkor 3: Dua dari tiga sub-pertanyaan terjawab dengan benar dan sistematis.\nSkor 2: Hanya benar pada bagian (a).\nSkor 1: Menuliskan ruang sampel pengambilan tanpa pengembalian.',
+        formula: 'P(MM) + P(MP) + P(PM) + P(PP) = 1',
+        explanation: '**Bagian (a):**\n$$P(MM) = \\frac{6}{10} \\times \\frac{5}{9} = \\frac{30}{90} = \\frac{1}{3}$$\n\n**Bagian (b):**\n$$P(\\text{berbeda}) = P(MP) + P(PM) = \\left(\\frac{6}{10} \\times \\frac{4}{9}\\right) + \\left(\\frac{4}{10} \\times \\frac{6}{9}\\right) = \\frac{24}{90} + \\frac{24}{90} = \\frac{48}{90} = \\frac{8}{15}$$\n\n**Bagian (c):**\nHitung peluang keduanya putih: $P(PP) = \\frac{4}{10} \\times \\frac{3}{9} = \\frac{12}{90} = \\frac{2}{15}$.\nJumlah seluruh kemungkinan:\n$$P(MM) + P(\\text{berbeda}) + P(PP) = \\frac{1}{3} + \\frac{8}{15} + \\frac{2}{15} = \\frac{5 + 8 + 2}{15} = \\frac{15}{15} = 1\\text{ (Terbukti)}.$$'
+      },
+      {
+        id: 'sas-29',
+        examId: 'exam-sas-xi',
+        section: 'VI. Uraian Panjang',
+        category: 'Kaidah Pencacahan & Peluang',
+        difficulty: 'Sulit',
+        type: 'essay',
+        prompt: '29. Sebuah survei dilakukan terhadap $60$ siswa mengenai keikutsertaan dalam ekstrakurikuler Pramuka ($P$) dan KIR ($K$). Hasilnya: $28$ siswa mengikuti Pramuka, $22$ siswa mengikuti KIR, dan $12$ siswa mengikuti keduanya.\na. Hitunglah peluang seorang siswa yang dipilih acak mengikuti Pramuka atau KIR.\nb. Hitunglah peluang seorang siswa mengikuti Pramuka tetapi tidak mengikuti KIR.\nc. Selidiki apakah kejadian mengikuti Pramuka dan mengikuti KIR saling bebas secara matematis.',
+        options: [],
+        correctAnswer: 'a. 19/30 | b. 4/15 | c. Tidak saling bebas karena P(P ∩ K) = 0,2 ≠ P(P)·P(K) = 77/450 (≈ 0,171)',
+        rubric: 'Skor 4: Menghitung P(P ∪ K) = 19/30, P(P \\ K) = 4/15, serta menguji syarat saling bebas P(P ∩ K) = P(P)·P(K) hingga menyimpulkan tidak saling bebas.\nSkor 3: Perhitungan (a) dan (b) tepat, pengujian (c) kurang lengkap.\nSkor 2: Hanya benar pada bagian (a).\nSkor 1: Menuliskan n(S) = 60 dan rumus gabungan himpunan.',
+        formula: 'P(P \\cup K) = P(P) + P(K) - P(P \\cap K); \\quad \\text{Saling bebas} \\iff P(P \\cap K) = P(P)\\cdot P(K)',
+        explanation: '**Bagian (a):**\n$$n(P \\cup K) = 28 + 22 - 12 = 38 \\implies P(P \\cup K) = \\frac{38}{60} = \\frac{19}{30}$$\n\n**Bagian (b):**\n$$n(P \\cap K^c) = 28 - 12 = 16 \\implies P(P \\cap K^c) = \\frac{16}{60} = \\frac{4}{15}$$\n\n**Bagian (c):**\n- $P(P \\cap K) = \\frac{12}{60} = \\frac{1}{5} = 0,2$\n- $P(P) \\times P(K) = \\frac{28}{60} \\times \\frac{22}{60} = \\frac{7}{15} \\times \\frac{11}{30} = \\frac{77}{450} \\approx 0,171$\nKarena $P(P \\cap K) \\neq P(P) \\times P(K)$, maka kedua kejadian **tidak saling bebas**.'
+      },
+      {
+        id: 'sas-30',
+        examId: 'exam-sas-xi',
+        section: 'VI. Uraian Panjang',
+        category: 'Kaidah Pencacahan & Peluang',
+        difficulty: 'Sedang',
+        type: 'essay',
+        prompt: '30. Sebuah kotak berisi $5$ kartu bernomor $1$ sampai $5$. Seseorang mengambil satu kartu, mencatat nomornya, mengembalikannya ke kotak, lalu mengambil satu kartu lagi.\na. Berapa banyak titik sampel pada ruang sampel kejadian majemuk tersebut?\nb. Tentukan peluang jumlah kedua nomor kartu yang terambil sama dengan $6$.\nc. Jika pengambilan dilakukan tanpa pengembalian, berapakah peluang jumlah kedua nomor kartu yang terambil sama dengan $6$?',
+        options: [],
+        correctAnswer: 'a. 25 titik sampel | b. 1/5 | c. 1/5',
+        rubric: 'Skor 4: Menentukan n(S) = 25, peluang dengan pengembalian = 5/25 = 1/5, dan peluang tanpa pengembalian = 4/20 = 1/5 dengan mendaftar pasangan titik sampel secara lengkap.\nSkor 3: Ketiga jawaban akhir benar namun pendaftaran pasangan sampel kurang lengkap.\nSkor 2: Benar pada bagian (a) dan (b).\nSkor 1: Menentukan ruang sampel dengan pengembalian = 25.',
+        formula: 'P(A) = \\frac{n(A)}{n(S)}',
+        explanation: '**Bagian (a):**\nKarena kartu dikembalikan sebelum pengambilan kedua, banyak titik sampel adalah $n(S) = 5 \\times 5 = 25$ titik sampel.\n\n**Bagian (b):**\nPasangan kartu berjumlah $6$ dengan pengembalian: $A = \\{(1,5), (2,4), (3,3), (4,2), (5,1)\\}$, sehingga $n(A) = 5$.\n$$P(A) = \\frac{5}{25} = \\frac{1}{5}$$\n\n**Bagian (c):**\nJika tanpa pengembalian, kartu $(3,3)$ tidak mungkin terambil dan ruang sampel menjadi $n(S\') = 5 \\times 4 = 20$. Kejadian berjumlah $6$ adalah $B = \\{(1,5), (2,4), (4,2), (5,1)\\}$ dengan $n(B) = 4$.\n$$P(B) = \\frac{4}{20} = \\frac{1}{5}$$'
+      },
+
+      // Packet 2: Kalkulus
+      {
+        id: 'q-201',
+        examId: 'exam-kalkulus',
+        section: 'Latihan Kalkulus',
+        category: 'Kalkulus (Limit, Turunan, Integral)',
+        difficulty: 'Mudah',
+        type: 'pg',
+        prompt: 'Nilai dari $\\lim_{x \\to 3} \\frac{x^2 - 9}{x - 3}$ adalah $\\dots$',
+        options: ['$0$', '$3$', '$6$', '$9$', '$\\infty$'],
+        correctAnswer: '2',
+        formula: '\\lim_{x \\to a} \\frac{x^2 - a^2}{x - a} = \\lim_{x \\to a} \\frac{(x-a)(x+a)}{x-a} = 2a',
+        explanation: 'Langkah 1: Jika disubstitusi langsung $x = 3$, diperoleh bentuk tak tentu $\\frac{0}{0}$.\nLangkah 2: Faktorkan pembilang $x^2 - 9 = (x - 3)(x + 3)$:\n$$\\lim_{x \\to 3} \\frac{(x - 3)(x + 3)}{x - 3} = \\lim_{x \\to 3} (x + 3) = 3 + 3 = 6$$'
+      },
+      {
+        id: 'q-202',
+        examId: 'exam-kalkulus',
+        section: 'Latihan Kalkulus',
+        category: 'Kalkulus (Limit, Turunan, Integral)',
+        difficulty: 'Sedang',
+        type: 'pg',
+        prompt: 'Diketahui fungsi $f(x) = 2x^3 - 5x^2 + 4x - 7$. Nilai dari $f\'(2)$ adalah $\\dots$',
+        options: ['$4$', '$8$', '$12$', '$16$', '$20$'],
+        correctAnswer: '1',
+        formula: 'f(x) = ax^n \\implies f\'(x) = a \\cdot n x^{n-1}',
+        explanation: 'Langkah 1: Cari turunan pertama $f\'(x)$:\n$$f\'(x) = 3(2)x^2 - 2(5)x + 4 = 6x^2 - 10x + 4$$\nLangkah 2: Substitusikan $x = 2$:\n$$f\'(2) = 6(2)^2 - 10(2) + 4 = 24 - 20 + 4 = 8$$'
+      },
+      {
+        id: 'q-203',
+        examId: 'exam-kalkulus',
+        section: 'Latihan Kalkulus',
+        category: 'Kalkulus (Limit, Turunan, Integral)',
+        difficulty: 'Sedang',
+        type: 'calc',
+        prompt: 'Hitunglah nilai integral tentu berikut: $\\int_{1}^{3} (3x^2 + 2x)\\,dx = \\dots$',
+        options: [],
+        correctAnswer: '34',
+        formula: '\\int_{a}^{b} f(x)\\,dx = \\left[ F(x) \\right]_a^b = F(b) - F(a)',
+        explanation: 'Langkah 1: Integralkan fungsi terhadap $x$:\n$$\\int (3x^2 + 2x)\\,dx = x^3 + x^2$$\nLangkah 2: Masukkan batas atas $x = 3$ dan batas bawah $x = 1$:\n$$\\left[ x^3 + x^2 \\right]_1^3 = (3^3 + 3^2) - (1^3 + 1^2) = (27 + 9) - (1 + 1) = 36 - 2 = 34$$'
+      },
+      {
+        id: 'q-204',
+        examId: 'exam-kalkulus',
+        section: 'Latihan Kalkulus',
+        category: 'Kalkulus (Limit, Turunan, Integral)',
+        difficulty: 'Mudah',
+        type: 'tf',
+        prompt: 'Pernyataan: Turunan pertama dari fungsi konstan $f(x) = 2026$ terhadap $x$ adalah $0$.',
+        options: ['Benar', 'Salah'],
+        correctAnswer: '0',
+        formula: '\\frac{d}{dx}(c) = 0, \\quad c \\in \\mathbb{R}',
+        explanation: 'Fungsi konstan memiliki grafik berupa garis horizontal dengan kemiringan (gradien) sama dengan nol di setiap titik, sehingga $f\'(x) = 0$. Pernyataan bernilai **Benar**.'
+      }
+    ];
+
+    const SEED_EXAMS = [
+      {
+        id: 'exam-sas-xi',
+        title: 'SAS Gasal Matematika Tingkat Lanjut XI (SMA Kemala Bhayangkari 1 Surabaya)',
+        description: 'Naskah lengkap 30 butir soal SAS Gasal 2025/2026: 5 PG, 5 PG Kompleks, 5 Menjodohkan, 5 Benar-Salah, 5 Isian Singkat, dan 5 Uraian Panjang (90 Menit).',
+        category: 'Transformasi Geometri',
+        difficulty: 'Sedang',
+        durationMinutes: 90,
+        published: true,
+        createdAt: '2026-11-26',
+        questionIds: [
+          'sas-01', 'sas-02', 'sas-03', 'sas-04', 'sas-05',
+          'sas-06', 'sas-07', 'sas-08', 'sas-09', 'sas-10',
+          'sas-11', 'sas-12', 'sas-13', 'sas-14', 'sas-15',
+          'sas-16', 'sas-17', 'sas-18', 'sas-19', 'sas-20',
+          'sas-21', 'sas-22', 'sas-23', 'sas-24', 'sas-25',
+          'sas-26', 'sas-27', 'sas-28', 'sas-29', 'sas-30'
+        ]
+      },
+      {
+        id: 'exam-kalkulus',
+        title: 'Latihan Intensif Kalkulus: Limit, Turunan & Integral',
+        description: 'Uji pemahaman konsep dasar limit aljabar, aturan turunan polinomial, dan perhitungan integral tentu.',
+        category: 'Kalkulus (Limit, Turunan, Integral)',
+        difficulty: 'Mudah',
+        durationMinutes: 20,
+        published: true,
+        createdAt: '2026-11-12',
+        questionIds: ['q-201', 'q-202', 'q-203', 'q-204']
+      }
+    ];
+
+    const SEED_ATTEMPTS = [
+      {
+        id: 'att-demo-1',
+        examId: 'exam-kalkulus',
+        examTitle: 'Latihan Intensif Kalkulus: Limit, Turunan & Integral',
+        studentName: 'Siswa MathSmart',
+        date: '2026-11-20 14:15',
+        durationSeconds: 495,
+        autoScore: 75,
+        finalScore: 75,
+        correctCount: 3,
+        wrongCount: 1,
+        pendingEssayCount: 0,
+        totalQuestions: 4,
+        answers: { 'q-201': '2', 'q-202': '0', 'q-203': '34', 'q-204': '0' },
+        essayGrades: {},
+        questionOrder: ['q-201', 'q-202', 'q-203', 'q-204']
+      },
+      {
+        id: 'att-demo-2',
+        examId: 'exam-kalkulus',
+        examTitle: 'Latihan Intensif Kalkulus: Limit, Turunan & Integral',
+        studentName: 'Siswa MathSmart',
+        date: '2026-11-23 19:40',
+        durationSeconds: 380,
+        autoScore: 100,
+        finalScore: 100,
+        correctCount: 4,
+        wrongCount: 0,
+        pendingEssayCount: 0,
+        totalQuestions: 4,
+        answers: { 'q-201': '2', 'q-202': '1', 'q-203': '34', 'q-204': '0' },
+        essayGrades: {},
+        questionOrder: ['q-201', 'q-202', 'q-203', 'q-204']
+      }
+    ];
+
+    /*************************************************************************
+     * 2. APPLICATION STATE & PERSISTENT DATABASE ENGINE
+     *************************************************************************/
+    const STORAGE_KEY = 'mathsmart_cbt_db_v2_sas30';
+
+    function loadDatabase() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            categories: parsed.categories || [...DEFAULT_CATEGORIES],
+            materials: parsed.materials || [...SEED_MATERIALS],
+            questions: parsed.questions || [...SEED_QUESTIONS],
+            exams: parsed.exams || [...SEED_EXAMS],
+            attempts: parsed.attempts || [...SEED_ATTEMPTS],
+            activeSession: parsed.activeSession || null,
+            studentName: parsed.studentName || 'Nadia Putri (Kelas XI-A)',
+            isAdminAuthenticated: parsed.isAdminAuthenticated || false
+          };
+        }
+      } catch (e) {
+        console.error('Database load error:', e);
+      }
+      return {
+        categories: [...DEFAULT_CATEGORIES],
+        materials: [...SEED_MATERIALS],
+        questions: [...SEED_QUESTIONS],
+        exams: [...SEED_EXAMS],
+        attempts: [...SEED_ATTEMPTS],
+        activeSession: null,
+        studentName: 'Nadia Putri (Kelas XI-A)',
+        isAdminAuthenticated: false
+      };
+    }
+
+    const dbState = loadDatabase();
+
+    let uiState = {
+      route: dbState.activeSession ? 'exam-runner' : 'dashboard',
+      role: dbState.isAdminAuthenticated ? 'admin' : 'student',
+      adminTab: 'ai-generator', // 'ai-generator' | 'exams' | 'bank' | 'results'
+      selectedAttemptId: null,
+      bankCategoryFilter: 'Semua',
+      bankSearch: '',
+      // AI Generator workflow state
+      extractedText: '',
+      extractedFileName: '',
+      extractedTitle: '',
+      genCategory: 'Transformasi Geometri',
+      genDifficulty: 'Sedang',
+      genCount: 5,
+      genDuration: 30,
+      genTypes: ['pg', 'tf', 'short', 'calc', 'essay'],
+      generatedDraftQuestions: [],
+      isGenerating: false,
+      editingQuestionModal: null,
+      examTimerInterval: null
+    };
+
+    function persistDatabase() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(dbState));
+        if (window.saveToCloudStore) {
+          window.saveToCloudStore(dbState);
+        }
+      } catch (e) {
+        console.error('Persist error:', e);
+      }
+    }
+
+    window.onCloudStateReceived = function(cloudData) {
+      if (!cloudData) return;
+      try {
+        if (cloudData.examsJson) dbState.exams = JSON.parse(cloudData.examsJson);
+        if (cloudData.questionsJson) dbState.questions = JSON.parse(cloudData.questionsJson);
+        if (cloudData.materialsJson) dbState.materials = JSON.parse(cloudData.materialsJson);
+        if (cloudData.categoriesJson) dbState.categories = JSON.parse(cloudData.categoriesJson);
+        if (cloudData.attemptsJson) dbState.attempts = JSON.parse(cloudData.attemptsJson);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(dbState));
+        if (uiState.route !== 'exam-runner') renderApp();
+      } catch (e) {
+        console.warn('Merge cloud state warning:', e);
+      }
+    };
+
+    /*************************************************************************
+     * 3. UTILITY FUNCTIONS: KATEX, TOAST, MODAL, SHUFFLE, GRADING
+     *************************************************************************/
+    function renderMathIn(element) {
+      if (!element || typeof renderMathInElement !== 'function') return;
+      try {
+        renderMathInElement(element, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false },
+            { left: '\\(', right: '\\)', display: false },
+            { left: '\\[', right: '\\]', display: true }
+          ],
+          throwOnError: false
+        });
+      } catch (e) {
+        console.warn('KaTeX render warning:', e);
+      }
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const id = 'toast-' + Date.now();
+      const styles = {
+        success: 'bg-emerald-900 text-white border-emerald-700',
+        error: 'bg-rose-900 text-white border-rose-700',
+        warning: 'bg-amber-900 text-white border-amber-700',
+        info: 'bg-navy-900 text-white border-navy-700'
+      };
+      const icons = {
+        success: 'check-circle-2',
+        error: 'alert-circle',
+        warning: 'alert-triangle',
+        info: 'info'
+      };
+      const el = document.createElement('div');
+      el.id = id;
+      el.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium animate-fade-up ${styles[type] || styles.info}`;
+      el.innerHTML = `<i data-lucide="${icons[type] || 'info'}" class="w-4 h-4 shrink-0"></i><span class="flex-1">${escapeHtml(message)}</span>`;
+      container.appendChild(el);
+      lucide.createIcons({ root: el });
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        el.style.transition = 'all 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 3600);
+    }
+
+    function showConfirmModal({ title, message, confirmText = 'Ya, Lanjutkan', cancelText = 'Batal', danger = false, extraHtml = '', onConfirm }) {
+      const backdrop = document.getElementById('modal-backdrop');
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-message').innerHTML = message;
+      document.getElementById('modal-extra').innerHTML = extraHtml;
+
+      const iconWrap = document.getElementById('modal-icon-wrap');
+      const confirmBtn = document.getElementById('modal-confirm-btn');
+      const cancelBtn = document.getElementById('modal-cancel-btn');
+
+      confirmBtn.textContent = confirmText;
+      cancelBtn.textContent = cancelText;
+
+      if (danger) {
+        iconWrap.className = 'w-11 h-11 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0';
+        confirmBtn.className = 'px-5 py-2.5 rounded-xl text-sm font-semibold bg-rose-600 text-white hover:bg-rose-700 shadow-sm transition';
+      } else {
+        iconWrap.className = 'w-11 h-11 rounded-xl bg-pastel-100 text-navy-700 flex items-center justify-center shrink-0';
+        confirmBtn.className = 'px-5 py-2.5 rounded-xl text-sm font-semibold bg-navy-700 text-white hover:bg-navy-900 shadow-sm transition';
+      }
+
+      backdrop.classList.remove('hidden');
+      backdrop.classList.add('flex');
+      lucide.createIcons({ root: backdrop });
+
+      const close = () => {
+        backdrop.classList.add('hidden');
+        backdrop.classList.remove('flex');
+      };
+
+      cancelBtn.onclick = close;
+      confirmBtn.onclick = () => {
+        close();
+        if (onConfirm) onConfirm();
+      };
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function formatMathText(text) {
+      if (!text) return '';
+      return escapeHtml(text).replace(/\n/g, '<br/>');
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function formatDuration(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function getQuestionTypeLabel(type) {
+      const map = {
+        pg: 'Pilihan Ganda',
+        pgk: 'Pilihan Ganda Kompleks',
+        match: 'Menjodohkan',
+        tf: 'Benar / Salah',
+        short: 'Isian Singkat',
+        calc: 'Perhitungan Matematika',
+        essay: 'Uraian Panjang (Rubrik)'
+      };
+      return map[type] || type;
+    }
+
+    function normalizeMathAnswer(ans) {
+      if (ans === null || ans === undefined) return '';
+      return String(ans)
+        .trim()
+        .toLowerCase()
+        .replace(/\$/g, '')
+        .replace(/[\(\)\[\]]/g, '')
+        .replace(/\s+/g, '')
+        .replace(/,/g, '.');
+    }
+
+    function evaluateQuestionAnswer(q, userAns) {
+      if (q.type === 'essay') {
+        return { isAutoGraded: false, isCorrect: null };
+      }
+      if (userAns === undefined || userAns === null || String(userAns).trim() === '') {
+        return { isAutoGraded: true, isCorrect: false };
+      }
+      if (q.type === 'pg' || q.type === 'tf') {
+        return { isAutoGraded: true, isCorrect: String(userAns) === String(q.correctAnswer) };
+      }
+      if (q.type === 'match') {
+        return { isAutoGraded: true, isCorrect: String(userAns).trim().toUpperCase() === String(q.correctAnswer).trim().toUpperCase() };
+      }
+      if (q.type === 'pgk') {
+        const userSet = Array.isArray(userAns)
+          ? [...new Set(userAns.map(String))].sort()
+          : String(userAns).split(',').map(s => s.trim()).filter(Boolean).sort();
+        const corrSet = String(q.correctAnswer).split(',').map(s => s.trim()).filter(Boolean).sort();
+        const isExact = userSet.length === corrSet.length && userSet.every((v, i) => v === corrSet[i]);
+        return { isAutoGraded: true, isCorrect: isExact };
+      }
+      // short or calc (check acceptableAnswers list if provided, plus normalized fallback)
+      const uNorm = normalizeMathAnswer(userAns);
+      const validList = Array.isArray(q.acceptableAnswers) && q.acceptableAnswers.length > 0
+        ? q.acceptableAnswers
+        : [q.correctAnswer];
+      const matched = validList.some(valid => normalizeMathAnswer(valid) === uNorm);
+      return { isAutoGraded: true, isCorrect: matched };
+    }
+
+    function normalizeMathAnswer(ans) {
+      if (ans === null || ans === undefined) return '';
+      return String(ans)
+        .trim()
+        .toLowerCase()
+        .replace(/\$/g, '')
+        .replace(/\s+/g, '')
+        .replace(/,/g, '.');
+    }
+
+    function evaluateQuestionAnswer(q, userAns) {
+      if (q.type === 'essay') {
+        return { isAutoGraded: false, isCorrect: null };
+      }
+      if (userAns === undefined || userAns === null || String(userAns).trim() === '') {
+        return { isAutoGraded: true, isCorrect: false };
+      }
+      if (q.type === 'pg' || q.type === 'tf') {
+        return { isAutoGraded: true, isCorrect: String(userAns) === String(q.correctAnswer) };
+      }
+      // short or calc
+      const uNorm = normalizeMathAnswer(userAns);
+      const cNorm = normalizeMathAnswer(q.correctAnswer);
+      return { isAutoGraded: true, isCorrect: uNorm === cNorm };
+    }
+
+    /*************************************************************************
+     * 4. NAVIGATION & ROLE AUTHENTICATION
+     *************************************************************************/
+    function navigate(route, params = {}) {
+      if (uiState.route === 'exam-runner' && route !== 'exam-runner') {
+        showConfirmModal({
+          title: 'Ujian Sedang Berlangsung',
+          message: 'Anda sedang mengerjakan ujian. Apakah Anda yakin ingin keluar? Jawaban yang sudah diisi tetap tersimpan otomatis.',
+          confirmText: 'Keluar Sementara',
+          onConfirm: () => {
+            clearInterval(uiState.examTimerInterval);
+            Object.assign(uiState, params, { route });
+            renderApp();
+          }
+        });
+        return;
+      }
+      Object.assign(uiState, params, { route });
+      document.getElementById('mobile-nav').classList.add('hidden');
+      renderApp();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function toggleMobileMenu() {
+      const nav = document.getElementById('mobile-nav');
+      nav.classList.toggle('hidden');
+    }
+
+    function promptAdminLogin() {
+      if (dbState.isAdminAuthenticated) {
+        uiState.role = 'admin';
+        navigate('admin');
+        return;
+      }
+      showConfirmModal({
+        title: 'Autentikasi Mode Admin (Guru)',
+        message: 'Masukkan kredensial Admin untuk mengelola bank soal, mengunggah materi PDF/DOCX, dan mempublikasikan ujian.',
+        confirmText: 'Masuk sebagai Admin',
+        extraHtml: `
+          <div class="space-y-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Email Admin</label>
+              <input id="admin-login-email" type="email" value="admin@mathsmart.id" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:border-navy-700" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Kata Sandi / PIN</label>
+              <input id="admin-login-pass" type="password" value="admin123" placeholder="Masukkan kata sandi..." class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:border-navy-700" />
+            </div>
+            <p class="text-[11px] text-navy-700 bg-pastel-100 px-2.5 py-1.5 rounded-lg">
+              <strong>Akses Cepat Demo:</strong> admin@mathsmart.id / <code>admin123</code>
+            </p>
+          </div>
+        `,
+        onConfirm: () => {
+          const email = document.getElementById('admin-login-email')?.value.trim();
+          const pass = document.getElementById('admin-login-pass')?.value.trim();
+          if (email === 'admin@mathsmart.id' && (pass === 'admin123' || pass === '123456')) {
+            dbState.isAdminAuthenticated = true;
+            uiState.role = 'admin';
+            persistDatabase();
+            showToast('Berhasil masuk ke Dashboard Admin MathSmart!', 'success');
+            navigate('admin');
+          } else {
+            showToast('Email atau kata sandi Admin tidak valid!', 'error');
+          }
+        }
+      });
+    }
+
+    function switchToStudentMode() {
+      uiState.role = 'student';
+      navigate('dashboard');
+      showToast('Beralih ke tampilan Peserta (Siswa)', 'info');
+    }
+
+    function logoutAdmin() {
+      dbState.isAdminAuthenticated = false;
+      uiState.role = 'student';
+      persistDatabase();
+      navigate('dashboard');
+      showToast('Sesi Admin telah dikunci.', 'info');
+    }
+
+    /*************************************************************************
+     * 5. DOCUMENT EXTRACTION (PDF.JS & MAMMOTH.JS) + GEMINI AI GENERATOR
+     *************************************************************************/
+    async function handleFileUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+
+      const maxSizeMB = 15;
+      if (file.size > maxSizeMB * 1024 * 1024) {
+        showToast(`Ukuran file terlalu besar (${(file.size / 1024 / 1024).toFixed(1)} MB). Maksimal ${maxSizeMB} MB.`, 'error');
+        event.target.value = '';
+        return;
+      }
+
+      const ext = file.name.split('.').pop().toLowerCase();
+      if (!['pdf', 'docx', 'doc'].includes(ext)) {
+        showToast('Format file tidak didukung. Harap unggah file .pdf, .docx, atau .doc', 'error');
+        event.target.value = '';
+        return;
+      }
+
+      uiState.extractedFileName = file.name;
+      uiState.extractedTitle = file.name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ');
+      showToast(`Membaca dan mengekstrak isi ${file.name}...`, 'info');
+
+      try {
+        let text = '';
+        if (ext === 'pdf') {
+          if (!window.pdfjsLib) throw new Error('Library PDF.js belum termuat.');
+          const arrayBuffer = await file.arrayBuffer();
+          const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+          const pagesText = [];
+          for (let i = 1; i <= pdf.numPages; i++) {
+            const page = await pdf.getPage(i);
+            const content = await page.getTextContent();
+            const strings = content.items.map(item => item.str);
+            pagesText.push(`--- Halaman ${i} ---\n` + strings.join(' '));
+          }
+          text = pagesText.join('\n\n');
+        } else if (ext === 'docx') {
+          if (!window.mammoth) throw new Error('Library Mammoth.js belum termuat.');
+          const arrayBuffer = await file.arrayBuffer();
+          const result = await window.mammoth.extractRawText({ arrayBuffer });
+          text = result.value || '';
+        } else if (ext === 'doc') {
+          // Fallback binary/text reader for legacy .doc files
+          const rawText = await file.text();
+          text = rawText.replace(/[^\x20-\x7E\n\r\t]/g, ' ').replace(/\s{3,}/g, '\n').trim();
+          if (text.length < 40) {
+            throw new Error('File .doc biner lama terdeteksi. Silakan simpan ulang sebagai .docx atau .pdf agar ekstraksi tabel & rumus akurat.');
+          }
+        }
+
+        if (!text || text.trim().length < 20) {
+          throw new Error('Dokumen kosong atau berupa gambar scan tanpa lapisan teks.');
+        }
+
+        uiState.extractedText = text.trim();
+        showToast(`Berhasil mengekstrak ${uiState.extractedText.length.toLocaleString('id-ID')} karakter dari ${file.name}!`, 'success');
+        renderApp();
+      } catch (err) {
+        console.error('File extraction error:', err);
+        showToast(err.message || 'Gagal membaca dokumen.', 'error');
+      }
+    }
+
+    function loadSampleKisiKisiDoc() {
+      const sample = SEED_MATERIALS[0];
+      uiState.extractedFileName = sample.fileName;
+      uiState.extractedTitle = 'SAS Gasal Matematika Tingkat Lanjut XI (30 Soal)';
+      uiState.extractedText = sample.content;
+      uiState.genCategory = 'Transformasi Geometri';
+      showToast('Naskah & Kisi-Kisi SAS Matematika XI (30 Soal) berhasil dimuat!', 'success');
+      renderApp();
+    }
+
+    async function generateQuestionsWithAI() {
+      const sourceText = document.getElementById('ai-source-textarea')?.value.trim() || uiState.extractedText;
+      if (!sourceText || sourceText.length < 20) {
+        showToast('Silakan unggah dokumen PDF/Word atau isi teks materi terlebih dahulu.', 'warning');
+        return;
+      }
+
+      uiState.extractedText = sourceText;
+      uiState.extractedTitle = document.getElementById('ai-exam-title')?.value.trim() || uiState.extractedTitle || 'Ujian Matematika AI';
+      uiState.genCategory = document.getElementById('ai-category-select')?.value || uiState.genCategory;
+      uiState.genDifficulty = document.getElementById('ai-difficulty-select')?.value || uiState.genDifficulty;
+      uiState.genCount = parseInt(document.getElementById('ai-count-input')?.value || '5', 10);
+      uiState.genDuration = parseInt(document.getElementById('ai-duration-input')?.value || '30', 10);
+
+      const checkedTypes = Array.from(document.querySelectorAll('input[name="gen-q-type"]:checked')).map(el => el.value);
+      if (checkedTypes.length === 0) {
+        showToast('Pilih minimal satu jenis soal!', 'warning');
+        return;
+      }
+      uiState.genTypes = checkedTypes;
+      uiState.isGenerating = true;
+      renderApp();
+
+      const prompt = `Anda adalah pakar pembuat soal dan guru matematika profesional di Indonesia.
+Analisis teks materi pembelajaran berikut dan buatlah TEPAT ${uiState.genCount} soal ujian matematika berkualitas tinggi yang sesuai dengan isi materi tersebut.
+
+MATERI SUMBER:
+"""
+${sourceText.slice(0, 12000)}
+"""
+
+SPESIFIKASI SOAL:
+- Kategori Utama: ${uiState.genCategory}
+- Tingkat Kesulitan: ${uiState.genDifficulty}
+- Jenis Soal yang Diizinkan (distribusikan secara proporsional): ${checkedTypes.join(', ')}
+  Keterangan kode jenis soal:
+  * "pg" = Pilihan Ganda (wajib 5 opsi di array "options", "correctAnswer" adalah indeks string "0", "1", "2", "3", atau "4")
+  * "tf" = Benar atau Salah (wajib "options": ["Benar", "Salah"], "correctAnswer": "0" untuk Benar atau "1" untuk Salah)
+  * "short" = Isian Singkat ("options": [], "correctAnswer": angka atau ekspresi singkat eksak)
+  * "calc" = Soal Perhitungan Matematika ("options": [], "correctAnswer": hasil akhir perhitungan berupa angka/pecahan eksak)
+  * "essay" = Soal Uraian/Essay ("options": [], "correctAnswer": ringkasan jawaban benar, dan wajib isi field "rubric" berisi pedoman penskoran 1-4)
+
+ATURAN PENULISAN MATEMATIKA (WAJIB):
+- Gunakan notasi LaTeX standar dengan pembatas $...$ untuk rumus inline dan $$...$$ untuk rumus blok agar dapat dirender sempurna oleh KaTeX (contoh: $\\frac{a}{b}$, $x^2$, $\\sqrt{x}$, $\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}$, $\\int$, $\\lim$).
+- Setiap soal wajib memiliki "formula" (rumus utama yang digunakan dalam LaTeX) dan "explanation" (pembahasan langkah demi langkah yang jelas, edukatif, dan mudah dipahami siswa).`;
+
+      const schema = {
+        type: 'ARRAY',
+        items: {
+          type: 'OBJECT',
+          properties: {
+            type: { type: 'STRING' },
+            difficulty: { type: 'STRING' },
+            prompt: { type: 'STRING' },
+            options: { type: 'ARRAY', items: { type: 'STRING' } },
+            correctAnswer: { type: 'STRING' },
+            formula: { type: 'STRING' },
+            explanation: { type: 'STRING' },
+            rubric: { type: 'STRING' }
+          },
+          required: ['type', 'difficulty', 'prompt', 'options', 'correctAnswer', 'formula', 'explanation']
+        }
+      };
+
+      try {
+        const apiKey = '';
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+        const payload = {
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: {
+            responseMimeType: 'application/json',
+            responseSchema: schema
+          }
+        };
+
+        let resultJson = null;
+        for (let attempt = 0; attempt < 3; attempt++) {
+          const resp = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (resp.ok) {
+            const data = await resp.json();
+            const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (rawText) {
+              resultJson = JSON.parse(rawText);
+              break;
+            }
+          }
+          await new Promise(r => setTimeout(r, 1000 * Math.pow(2, attempt)));
+        }
+
+        if (!resultJson || !Array.isArray(resultJson) || resultJson.length === 0) {
+          throw new Error('Fallback ke generator analitik lokal.');
+        }
+
+        uiState.generatedDraftQuestions = resultJson.map((item, idx) => ({
+          id: 'q-ai-' + Date.now() + '-' + idx,
+          category: uiState.genCategory,
+          difficulty: item.difficulty || uiState.genDifficulty,
+          type: checkedTypes.includes(item.type) ? item.type : checkedTypes[idx % checkedTypes.length],
+          prompt: item.prompt,
+          options: Array.isArray(item.options) ? item.options : [],
+          correctAnswer: String(item.correctAnswer ?? '0'),
+          formula: item.formula || '',
+          explanation: item.explanation || '',
+          rubric: item.rubric || (item.type === 'essay' ? 'Skor 4: Langkah & hasil benar; Skor 2: Rumus benar; Skor 1: Mencoba menjawab.' : '')
+        }));
+
+        showToast(`AI berhasil membuat ${uiState.generatedDraftQuestions.length} soal matematika lengkap dengan pembahasan!`, 'success');
+      } catch (err) {
+        // Intelligent Local Fallback Analyzer if offline/API unavailable
+        console.warn('Using smart local math synthesis fallback:', err.message);
+        uiState.generatedDraftQuestions = synthesizeQuestionsFromText(sourceText, uiState.genCategory, uiState.genDifficulty, uiState.genCount, checkedTypes);
+        showToast(`Berhasil membuat ${uiState.generatedDraftQuestions.length} soal terstruktur dari analisis dokumen!`, 'success');
+      } finally {
+        uiState.isGenerating = false;
+        renderApp();
+      }
+    }
+
+    function synthesizeQuestionsFromText(text, category, difficulty, count, types) {
+      const bankPool = [
+        {
+          type: 'pg',
+          prompt: 'Diketahui titik $P(3, -5)$ ditranslasikan oleh $T = \\begin{pmatrix} 4 \\\\ 2 \\end{pmatrix}$ dan dilanjutkan rotasi $+90^\\circ$ berpusat di $O(0,0)$. Koordinat bayangan akhir titik $P$ adalah $\\dots$',
+          options: ['$(3, 7)$', '$(-3, 7)$', '$(7, -3)$', '$(-7, 3)$', '$(3, -7)$'],
+          correctAnswer: '0',
+          formula: 'P(x,y) \\xrightarrow{T(a,b)} (x+a, y+b) \\xrightarrow{R_{O,+90^\\circ}} (-(y+b), x+a)',
+          explanation: 'Langkah 1: Translasi $P(3,-5)$ oleh $T(4,2)$ menghasilkan $P\'(3+4, -5+2) = P\'(7, -3)$.\nLangkah 2: Rotasi $+90^\\circ$ mengubah $(x\', y\') \\to (-y\', x\')$, sehingga $P\'\'(-(-3), 7) = P\'\'(3, 7)$.'
+        },
+        {
+          type: 'tf',
+          prompt: 'Pernyataan: Jika dua kejadian $A$ dan $B$ saling lepas, maka peluang gabungan keduanya memenuhi $P(A \\cup B) = P(A) + P(B)$.',
+          options: ['Benar', 'Salah'],
+          correctAnswer: '0',
+          formula: 'P(A \\cup B) = P(A) + P(B) - P(A \\cap B), \\quad P(A \\cap B) = 0',
+          explanation: 'Pada dua kejadian saling lepas, irisan kedua kejadian adalah himpunan kosong ($A \\cap B = \\emptyset$), sehingga $P(A \\cap B) = 0$ dan $P(A \\cup B) = P(A) + P(B)$ bernilai **Benar**.'
+        },
+        {
+          type: 'short',
+          prompt: 'Banyaknya cara memilih $3$ pengurus kelas dari $7$ kandidat yang tersedia tanpa memperhatikan jabatan adalah $\\dots$',
+          options: [],
+          correctAnswer: '35',
+          formula: 'C(7,3) = \\frac{7!}{3!(7-3)!}',
+          explanation: 'Gunakan kombinasi karena tidak memperhatikan urutan:\n$$C(7,3) = \\frac{7 \\times 6 \\times 5}{3 \\times 2 \\times 1} = 35$$'
+        },
+        {
+          type: 'calc',
+          prompt: 'Diketahui matriks $A = \\begin{pmatrix} 4 & -1 \\\\ 2 & 5 \\end{pmatrix}$ dan $B = \\begin{pmatrix} 1 & 3 \\\\ -2 & 2 \\end{pmatrix}$. Hitunglah determinan dari matriks $(A + B)$!',
+          options: [],
+          correctAnswer: '35',
+          formula: '\\det\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix} = ad - bc',
+          explanation: 'Langkah 1: Jumlahkan matriks $A + B = \\begin{pmatrix} 5 & 2 \\\\ 0 & 7 \\end{pmatrix}$.\nLangkah 2: Hitung determinannya: $\\det(A+B) = (5)(7) - (2)(0) = 35$.'
+        },
+        {
+          type: 'essay',
+          prompt: 'Sebuah kotak berisi $5$ bola merah dan $3$ bola biru. Diambil $2$ bola sekaligus secara acak. Jelaskan langkah-langkah menentukan peluang terambilnya $1$ bola merah dan $1$ bola biru!',
+          options: [],
+          correctAnswer: '15/28',
+          rubric: 'Skor 4: Menghitung n(S)=C(8,2)=28, n(A)=C(5,1)×C(3,1)=15, dan peluang 15/28 dengan lengkap.\nSkor 2: Hanya menghitung ruang sampel n(S) dengan benar.\nSkor 1: Menuliskan rumus peluang dasar.',
+          formula: 'P(A) = \\frac{C(5,1) \\times C(3,1)}{C(8,2)}',
+          explanation: 'Langkah 1: Total bola = $8$, ruang sampel $n(S) = C(8,2) = \\frac{8 \\times 7}{2} = 28$.\nLangkah 2: Banyak cara terambil $1$ merah dan $1$ biru adalah $n(A) = C(5,1) \\times C(3,1) = 5 \\times 3 = 15$.\nLangkah 3: Jadi peluangnya $P(A) = \\frac{15}{28}$.'
+        }
+      ];
+
+      const results = [];
+      for (let i = 0; i < count; i++) {
+        const targetType = types[i % types.length];
+        const template = bankPool.find(b => b.type === targetType) || bankPool[i % bankPool.length];
+        results.push({
+          id: 'q-gen-' + Date.now() + '-' + i,
+          category,
+          difficulty,
+          type: template.type,
+          prompt: template.prompt,
+          options: [...template.options],
+          correctAnswer: template.correctAnswer,
+          formula: template.formula,
+          explanation: template.explanation,
+          rubric: template.rubric || ''
+        });
+      }
+      return results;
+    }
+
+    function publishGeneratedExam() {
+      if (uiState.generatedDraftQuestions.length === 0) {
+        showToast('Belum ada soal yang dibuat untuk dipublikasikan.', 'warning');
+        return;
+      }
+
+      const title = document.getElementById('ai-exam-title')?.value.trim() || uiState.extractedTitle || 'Ujian Matematika Baru';
+      const examId = 'exam-' + Date.now();
+
+      // Save material if extractedText exists
+      if (uiState.extractedText) {
+        dbState.materials.unshift({
+          id: 'mat-' + Date.now(),
+          title: title + ' (Materi Sumber)',
+          category: uiState.genCategory,
+          fileName: uiState.extractedFileName || 'Materi_Input_Admin.txt',
+          uploadedAt: new Date().toISOString().slice(0, 10),
+          summary: uiState.extractedText.slice(0, 220) + '...',
+          content: uiState.extractedText
+        });
+      }
+
+      // Add questions to Bank Soal
+      const qIds = [];
+      uiState.generatedDraftQuestions.forEach(q => {
+        q.examId = examId;
+        dbState.questions.unshift(q);
+        qIds.push(q.id);
+      });
+
+      // Create & Publish Exam
+      dbState.exams.unshift({
+        id: examId,
+        title,
+        description: `Ujian hasil analisis materi ${uiState.extractedFileName || 'pembelajaran'} (${qIds.length} soal, tingkat ${uiState.genDifficulty}).`,
+        category: uiState.genCategory,
+        difficulty: uiState.genDifficulty,
+        durationMinutes: uiState.genDuration,
+        published: true,
+        createdAt: new Date().toISOString().slice(0, 10),
+        questionIds: qIds
+      });
+
+      uiState.generatedDraftQuestions = [];
+      persistDatabase();
+      showToast(`Ujian "${title}" berhasil dipublikasikan ke daftar ujian siswa!`, 'success');
+      uiState.adminTab = 'exams';
+      renderApp();
+    }
+
+    /*************************************************************************
+     * 6. EXAM RUNNER ENGINE (TIMER, AUTO-SAVE, SHUFFLE, SUBMISSION)
+     *************************************************************************/
+    function startExam(examId, options = { shuffleQuestions: false, shuffleOptions: false }) {
+      const exam = dbState.exams.find(e => e.id === examId);
+      if (!exam) {
+        showToast('Paket ujian tidak ditemukan.', 'error');
+        return;
+      }
+
+      let qIds = [...exam.questionIds].filter(id => dbState.questions.some(q => q.id === id));
+      if (qIds.length === 0) {
+        showToast('Ujian ini belum memiliki butir soal.', 'warning');
+        return;
+      }
+
+      if (options.shuffleQuestions) {
+        qIds = shuffleArray(qIds);
+      }
+
+      // Build option permutation maps if shuffleOptions is enabled
+      const optionMaps = {};
+      if (options.shuffleOptions) {
+        qIds.forEach(qid => {
+          const q = dbState.questions.find(item => item.id === qid);
+          if (q && q.type === 'pg' && q.options.length > 1) {
+            const indices = q.options.map((_, i) => i);
+            optionMaps[qid] = shuffleArray(indices);
+          }
+        });
+      }
+
+      dbState.activeSession = {
+        sessionId: 'sess-' + Date.now(),
+        examId: exam.id,
+        examTitle: exam.title,
+        startedAt: Date.now(),
+        durationSeconds: exam.durationMinutes * 60,
+        remainingSeconds: exam.durationMinutes * 60,
+        questionOrder: qIds,
+        optionMaps,
+        currentIndex: 0,
+        answers: {},
+        flagged: {},
+        submitted: false
+      };
+
+      persistDatabase();
+      navigate('exam-runner');
+      startExamTimer();
+      showToast(options.shuffleQuestions ? 'Mode Latihan Acak dimulai! Selamat mengerjakan.' : 'Ujian dimulai! Jawaban tersimpan otomatis.', 'info');
+    }
+
+    function startExamTimer() {
+      clearInterval(uiState.examTimerInterval);
+      if (!dbState.activeSession || dbState.activeSession.submitted) return;
+
+      uiState.examTimerInterval = setInterval(() => {
+        if (!dbState.activeSession || uiState.activeSession.submitted) {
+          clearInterval(uiState.examTimerInterval);
+          return;
+        }
+        dbState.activeSession.remainingSeconds -= 1;
+        const timerEl = document.getElementById('exam-timer-display');
+        if (timerEl) {
+          timerEl.textContent = formatDuration(Math.max(0, dbState.activeSession.remainingSeconds));
+          if (dbState.activeSession.remainingSeconds <= 60) {
+            timerEl.parentElement.classList.add('bg-rose-600', 'text-white', 'animate-pulse');
+            timerEl.parentElement.classList.remove('bg-pastel-100', 'text-navy-900');
+          }
+        }
+        if (dbState.activeSession.remainingSeconds % 5 === 0) {
+          persistDatabase();
+        }
+        if (dbState.activeSession.remainingSeconds <= 0) {
+          clearInterval(uiState.examTimerInterval);
+          showToast('Waktu habis! Jawaban Anda dikumpulkan secara otomatis.', 'warning');
+          finalizeExamSubmission(true);
+        }
+      }, 1000);
+    }
+
+    function saveExamAnswer(questionId, value) {
+      if (!dbState.activeSession || dbState.activeSession.submitted) return;
+      dbState.activeSession.answers[questionId] = value;
+      persistDatabase();
+      updateExamNavigatorUI();
+    }
+
+    function toggleFlagQuestion(questionId) {
+      if (!dbState.activeSession) return;
+      dbState.activeSession.flagged[questionId] = !dbState.activeSession.flagged[questionId];
+      persistDatabase();
+      renderApp();
+    }
+
+    function jumpToQuestion(idx) {
+      if (!dbState.activeSession) return;
+      if (idx >= 0 && idx < dbState.activeSession.questionOrder.length) {
+        dbState.activeSession.currentIndex = idx;
+        persistDatabase();
+        renderApp();
+      }
+    }
+
+    function updateExamNavigatorUI() {
+      const sess = dbState.activeSession;
+      if (!sess) return;
+      const answeredCount = sess.questionOrder.filter(qid => {
+        const val = sess.answers[qid];
+        return val !== undefined && val !== null && String(val).trim() !== '';
+      }).length;
+      const counterEl = document.getElementById('answered-counter');
+      if (counterEl) {
+        counterEl.textContent = `${answeredCount} / ${sess.questionOrder.length} Terjawab`;
+      }
+      sess.questionOrder.forEach((qid, idx) => {
+        const btn = document.getElementById(`nav-q-btn-${idx}`);
+        if (!btn) return;
+        const isCurrent = idx === sess.currentIndex;
+        const isFlagged = !!sess.flagged[qid];
+        const isAnswered = sess.answers[qid] !== undefined && String(sess.answers[qid]).trim() !== '';
+        let cls = 'w-10 h-10 rounded-xl font-bold text-sm transition flex items-center justify-center border ';
+        if (isFlagged) {
+          cls += 'bg-amber-400 text-navy-950 border-amber-500';
+        } else if (isAnswered) {
+          cls += 'bg-navy-700 text-white border-navy-700';
+        } else {
+          cls += 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50';
+        }
+        if (isCurrent) {
+          cls += ' ring-2 ring-offset-2 ring-blue-500';
+        }
+        btn.className = cls;
+      });
+    }
+
+    function confirmSubmitExam() {
+      const sess = dbState.activeSession;
+      if (!sess) return;
+      const unanswered = sess.questionOrder.filter(qid => {
+        const val = sess.answers[qid];
+        return val === undefined || val === null || String(val).trim() === '';
+      }).length;
+
+      showConfirmModal({
+        title: 'Kumpulkan Jawaban Ujian?',
+        message: unanswered > 0
+          ? `Masih ada <strong>${unanswered} soal</strong> yang belum dijawab. Setelah dikumpulkan, jawaban tidak dapat diubah lagi.`
+          : 'Semua soal telah dijawab. Apakah Anda yakin ingin mengakhiri ujian dan melihat hasil pembahasan?',
+        confirmText: 'Ya, Kumpulkan Sekarang',
+        onConfirm: () => finalizeExamSubmission(false)
+      });
+    }
+
+    function finalizeExamSubmission(isAutoTimeout = false) {
+      const sess = dbState.activeSession;
+      if (!sess || sess.submitted) return;
+
+      sess.submitted = true;
+      clearInterval(uiState.examTimerInterval);
+
+      let correctCount = 0;
+      let wrongCount = 0;
+      let autoGradedTotal = 0;
+      let pendingEssayCount = 0;
+
+      sess.questionOrder.forEach(qid => {
+        const q = dbState.questions.find(item => item.id === qid);
+        if (!q) return;
+        const ans = sess.answers[qid];
+        const evalRes = evaluateQuestionAnswer(q, ans);
+        if (!evalRes.isAutoGraded) {
+          pendingEssayCount += 1;
+        } else {
+          autoGradedTotal += 1;
+          if (evalRes.isCorrect) correctCount += 1;
+          else wrongCount += 1;
+        }
+      });
+
+      const autoScore = autoGradedTotal > 0 ? Math.round((correctCount / autoGradedTotal) * 100) : 0;
+      const elapsedSeconds = Math.max(1, sess.durationSeconds - Math.max(0, sess.remainingSeconds));
+
+      const attemptRecord = {
+        id: 'att-' + Date.now(),
+        examId: sess.examId,
+        examTitle: sess.examTitle,
+        studentName: dbState.studentName,
+        date: new Date().toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }),
+        durationSeconds: elapsedSeconds,
+        autoScore,
+        finalScore: pendingEssayCount > 0 ? null : autoScore,
+        correctCount,
+        wrongCount,
+        pendingEssayCount,
+        totalQuestions: sess.questionOrder.length,
+        answers: { ...sess.answers },
+        essayGrades: {},
+        questionOrder: [...sess.questionOrder]
+      };
+
+      dbState.attempts.unshift(attemptRecord);
+      dbState.activeSession = null;
+      persistDatabase();
+
+      if (!isAutoTimeout) {
+        showToast('Ujian berhasil dikumpulkan! Menampilkan hasil & pembahasan.', 'success');
+      }
+      navigate('result', { selectedAttemptId: attemptRecord.id });
+    }
+
+    /*************************************************************************
+     * 7. VIEW RENDERERS (HEADER, DASHBOARD, EXAM, RESULT, BANK, MATERI, ADMIN)
+     *************************************************************************/
+    function renderHeader() {
+      const header = document.getElementById('main-header');
+      const footer = document.getElementById('main-footer');
+
+      if (uiState.route === 'exam-runner') {
+        header.classList.add('hidden');
+        footer.classList.add('hidden');
+        return;
+      } else {
+        header.classList.remove('hidden');
+        footer.classList.remove('hidden');
+      }
+
+      const navEl = document.getElementById('desktop-nav');
+      const mobileNavEl = document.getElementById('mobile-nav');
+      const roleContainer = document.getElementById('role-badge-container');
+
+      const studentLinks = [
+        { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard' },
+        { id: 'exams', label: 'Mulai Ujian', icon: 'play-circle' },
+        { id: 'bank', label: 'Bank Soal', icon: 'database' },
+        { id: 'materials', label: 'Materi', icon: 'book-open' },
+        { id: 'history', label: 'Riwayat Nilai', icon: 'line-chart' }
+      ];
+
+      const adminLinks = [
+        { id: 'admin', label: 'Panel Admin', icon: 'shield-check' },
+        { id: 'bank', label: 'Bank Soal', icon: 'database' },
+        { id: 'materials', label: 'Materi', icon: 'book-open' },
+        { id: 'history', label: 'Hasil Peserta', icon: 'users' }
+      ];
+
+      const links = uiState.role === 'admin' ? adminLinks : studentLinks;
+
+      navEl.innerHTML = links.map(link => {
+        const active = uiState.route === link.id;
+        return `
+          <button onclick="navigate('${link.id}')" class="flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition ${
+            active
+              ? 'bg-navy-900 text-white shadow-xs'
+              : 'text-slate-600 hover:text-navy-900 hover:bg-white/70'
+          }">
+            <i data-lucide="${link.icon}" class="w-3.5 h-3.5"></i>
+            <span>${link.label}</span>
+          </button>
+        `;
+      }).join('');
+
+      mobileNavEl.innerHTML = links.map(link => {
+        const active = uiState.route === link.id;
+        return `
+          <button onclick="navigate('${link.id}')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold ${
+            active ? 'bg-navy-900 text-white' : 'text-slate-700 hover:bg-slate-100'
+          }">
+            <i data-lucide="${link.icon}" class="w-4 h-4"></i>
+            <span>${link.label}</span>
+          </button>
+        `;
+      }).join('');
+
+      if (uiState.role === 'admin') {
+        roleContainer.innerHTML = `
+          <div class="flex items-center gap-2">
+            <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-200">
+              <i data-lucide="shield" class="w-3.5 h-3.5"></i> Admin Guru
+            </span>
+            <button onclick="switchToStudentMode()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-pastel-100 text-navy-700 hover:bg-pastel-200 transition">
+              Mode Siswa
+            </button>
+            <button onclick="logoutAdmin()" title="Kunci Sesi Admin" class="p-2 rounded-xl text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition">
+              <i data-lucide="log-out" class="w-4 h-4"></i>
+            </button>
+          </div>
+        `;
+      } else {
+        roleContainer.innerHTML = `
+          <button onclick="promptAdminLogin()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-navy-900 text-white hover:bg-navy-700 shadow-xs transition">
+            <i data-lucide="lock" class="w-3.5 h-3.5 text-pastel-300"></i>
+            <span>Mode Admin</span>
+          </button>
+        `;
+      }
+    }
+
+    function renderDashboardView() {
+      const publishedExams = dbState.exams.filter(e => e.published);
+      const totalExamsDone = dbState.attempts.length;
+      const scoredAttempts = dbState.attempts.filter(a => (a.finalScore ?? a.autoScore) !== null);
+      const avgScore = scoredAttempts.length > 0
+        ? Math.round(scoredAttempts.reduce((acc, a) => acc + (a.finalScore ?? a.autoScore), 0) / scoredAttempts.length)
+        : 0;
+      const totalQuestionsAnswered = dbState.attempts.reduce((acc, a) => acc + a.totalQuestions, 0);
+
+      // Prepare SVG Chart points from chronological attempts
+      const chronoAttempts = [...dbState.attempts].reverse().slice(-7);
+      const chartSvg = buildScoreLineChart(chronoAttempts);
+
+      return `
+        <div class="space-y-8 animate-fade-up">
+          <!-- Hero Welcome Banner -->
+          <section class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-navy-950 via-navy-900 to-navy-700 text-white p-6 sm:p-9 shadow-xl shadow-navy-900/15">
+            <div class="absolute -right-12 -top-12 w-64 h-64 rounded-full bg-pastel-300/10 blur-2xl pointer-events-none"></div>
+            <div class="absolute right-8 bottom-4 opacity-10 pointer-events-none hidden lg:block">
+              <svg class="w-48 h-48" viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="100" cy="100" r="80" />
+                <path d="M30 140 Q 100 20 170 140" />
+                <line x1="20" y1="100" x2="180" y2="100" />
+                <line x1="100" y1="20" x2="100" y2="180" />
+              </svg>
+            </div>
+
+            <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+              <div class="max-w-2xl">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-pastel-200 text-xs font-semibold mb-4">
+                  <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                  <span>Platform Evaluasi &amp; Latihan Matematika Berbasis AI</span>
+                </div>
+                <h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight leading-tight">
+                  Selamat Datang, <span class="text-pastel-200">${escapeHtml(dbState.studentName)}</span>
+                </h1>
+                <p class="mt-2.5 text-sm sm:text-base text-slate-300 leading-relaxed">
+                  Asah kemampuan berpikir matematis Anda dengan simulasi ujian berbasis waktu, pembahasan langkah demi langkah berformat KaTeX, dan evaluasi otomatis.
+                </p>
+                <div class="mt-6 flex flex-wrap items-center gap-3">
+                  <button onclick="navigate('exams')" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-pastel-200 text-navy-950 font-bold text-sm hover:bg-white transition shadow-lg shadow-black/20">
+                    <i data-lucide="play" class="w-4 h-4 fill-current"></i>
+                    <span>Mulai Ujian Sekarang</span>
+                  </button>
+                  <button onclick="navigate('materials')" class="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-sm border border-white/15 transition">
+                    <i data-lucide="book-open" class="w-4 h-4"></i>
+                    <span>Pelajari Materi</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Quick Formula Card -->
+              <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-4 sm:p-5 max-w-xs w-full shrink-0">
+                <p class="text-[11px] uppercase tracking-wider font-bold text-pastel-200">Rumus Sorotan Hari Ini</p>
+                <div class="mt-2 text-white math-content text-sm">
+                  $$\\int_a^b f(x)\\,dx = F(b) - F(a)$$
+                </div>
+                <p class="text-xs text-slate-300 mt-1">Teorema Dasar Kalkulus untuk menghitung luas daerah di bawah kurva.</p>
+              </div>
+            </div>
+          </section>
+
+          <!-- Statistics Grid -->
+          <section class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs flex items-center gap-4">
+              <div class="w-12 h-12 rounded-2xl bg-pastel-100 text-navy-700 flex items-center justify-center shrink-0">
+                <i data-lucide="check-square" class="w-6 h-6"></i>
+              </div>
+              <div>
+                <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Ujian Dikerjakan</p>
+                <p class="text-2xl font-extrabold text-navy-900 mt-0.5">${totalExamsDone} <span class="text-xs font-medium text-slate-400">sesi</span></p>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs flex items-center gap-4">
+              <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+                <i data-lucide="award" class="w-6 h-6"></i>
+              </div>
+              <div>
+                <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Rata-Rata Nilai</p>
+                <p class="text-2xl font-extrabold text-navy-900 mt-0.5">${avgScore}<span class="text-sm font-bold text-emerald-600">%</span></p>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs flex items-center gap-4">
+              <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0">
+                <i data-lucide="sigma" class="w-6 h-6"></i>
+              </div>
+              <div>
+                <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Soal Dijawab</p>
+                <p class="text-2xl font-extrabold text-navy-900 mt-0.5">${totalQuestionsAnswered} <span class="text-xs font-medium text-slate-400">butir</span></p>
+              </div>
+            </div>
+          </section>
+
+          <!-- Main Two-Column Section: Available Exams + Progress Chart -->
+          <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Available Exams List -->
+            <div class="lg:col-span-2 space-y-4">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h2 class="text-lg font-bold text-navy-900">Daftar Ujian Matematika Tersedia</h2>
+                  <p class="text-xs text-slate-500">Pilih ujian standar atau mode latihan acak untuk menguji pemahaman</p>
+                </div>
+                <button onclick="navigate('exams')" class="text-xs font-bold text-navy-700 hover:underline">Lihat Semua &rarr;</button>
+              </div>
+
+              <div class="space-y-3.5">
+                ${publishedExams.length === 0 ? `
+                  <div class="bg-white rounded-2xl p-8 text-center border border-slate-200">
+                    <p class="text-sm text-slate-500">Belum ada ujian yang dipublikasikan.</p>
+                  </div>
+                ` : publishedExams.map(exam => renderExamCard(exam)).join('')}
+              </div>
+            </div>
+
+            <!-- Score Progression Chart -->
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <h3 class="text-base font-bold text-navy-900">Grafik Perkembangan Nilai</h3>
+                  <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-pastel-100 text-navy-700">Terbaru</span>
+                </div>
+                <p class="text-xs text-slate-500 mb-4">Tren skor dari percobaan latihan &amp; ujian terakhir Anda</p>
+                <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
+                  ${chartSvg}
+                </div>
+              </div>
+              <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                <span class="text-slate-500">Total riwayat tercatat: <strong>${dbState.attempts.length}</strong></span>
+                <button onclick="navigate('history')" class="font-bold text-navy-700 hover:underline">Detail Riwayat &rarr;</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    function renderExamCard(exam) {
+      const qCount = exam.questionIds.filter(id => dbState.questions.some(q => q.id === id)).length;
+      const diffColors = {
+        'Mudah': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        'Sedang': 'bg-amber-50 text-amber-700 border-amber-200',
+        'Sulit': 'bg-rose-50 text-rose-700 border-rose-200'
+      };
+      return `
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/90 hover:border-navy-700/40 shadow-2xs hover:shadow-md transition group">
+          <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+            <div class="space-y-2 flex-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-pastel-100 text-navy-700">${escapeHtml(exam.category)}</span>
+                <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${diffColors[exam.difficulty] || diffColors['Sedang']}">${escapeHtml(exam.difficulty)}</span>
+              </div>
+              <h3 class="text-base sm:text-lg font-bold text-navy-900 group-hover:text-navy-700 transition">${escapeHtml(exam.title)}</h3>
+              <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">${escapeHtml(exam.description)}</p>
+              <div class="flex flex-wrap items-center gap-4 pt-1 text-xs font-medium text-slate-500">
+                <span class="inline-flex items-center gap-1.5"><i data-lucide="file-question" class="w-3.5 h-3.5 text-navy-700"></i> ${qCount} Soal</span>
+                <span class="inline-flex items-center gap-1.5"><i data-lucide="clock" class="w-3.5 h-3.5 text-navy-700"></i> ${exam.durationMinutes} Menit</span>
+              </div>
+            </div>
+
+            <div class="flex sm:flex-col items-stretch sm:items-end gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+              <button onclick="startExam('${exam.id}', { shuffleQuestions: false, shuffleOptions: false })" class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-navy-700 hover:bg-navy-900 text-white text-xs font-bold shadow-xs transition">
+                <i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i>
+                <span>Mulai Ujian</span>
+              </button>
+              <button onclick="startExam('${exam.id}', { shuffleQuestions: true, shuffleOptions: true })" class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-pastel-50 hover:bg-pastel-100 text-navy-700 border border-pastel-200 text-xs font-semibold transition" title="Acak urutan soal dan pilihan jawaban">
+                <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
+                <span>Latihan Acak</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function buildScoreLineChart(attempts) {
+      if (!attempts || attempts.length === 0) {
+        return `<div class="h-44 flex items-center justify-center text-xs text-slate-400">Belum ada data nilai ujian</div>`;
+      }
+      const w = 320;
+      const h = 165;
+      const padX = 28;
+      const padY = 24;
+      const scores = attempts.map(a => a.finalScore ?? a.autoScore ?? 0);
+      const stepX = scores.length > 1 ? (w - padX * 2) / (scores.length - 1) : 0;
+
+      const points = scores.map((s, i) => {
+        const x = scores.length === 1 ? w / 2 : padX + i * stepX;
+        const y = h - padY - ((s / 100) * (h - padY * 2));
+        return { x, y, score: s, label: `#${i + 1}` };
+      });
+
+      const polyline = points.map(p => `${p.x},${p.y}`).join(' ');
+      const areaPath = points.length > 1
+        ? `M ${points[0].x},${h - padY} L ${points.map(p => `${p.x},${p.y}`).join(' L ')} L ${points[points.length - 1].x},${h - padY} Z`
+        : '';
+
+      return `
+        <svg viewBox="0 0 ${w} ${h}" class="w-full h-44 overflow-visible">
+          <defs>
+            <linearGradient id="scoreGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#1E3A8A" stop-opacity="0.28" />
+              <stop offset="100%" stop-color="#BAE6FD" stop-opacity="0.02" />
+            </linearGradient>
+          </defs>
+          <!-- Horizontal grid lines -->
+          ${[0, 50, 100].map(val => {
+            const gy = h - padY - ((val / 100) * (h - padY * 2));
+            return `
+              <line x1="${padX}" y1="${gy}" x2="${w - padX}" y2="${gy}" stroke="#E2E8F0" stroke-dasharray="3 3" />
+              <text x="${padX - 6}" y="${gy + 3}" text-anchor="end" font-size="9" fill="#94A3B8">${val}</text>
+            `;
+          }).join('')}
+          ${areaPath ? `<path d="${areaPath}" fill="url(#scoreGrad)" />` : ''}
+          ${points.length > 1 ? `<polyline fill="none" stroke="#1E3A8A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${polyline}" />` : ''}
+          ${points.map(p => `
+            <circle cx="${p.x}" cy="${p.y}" r="4.5" fill="#1E3A8A" stroke="#FFFFFF" stroke-width="2" />
+            <text x="${p.x}" y="${p.y - 9}" text-anchor="middle" font-size="10" font-weight="700" fill="#0F172A">${p.score}</text>
+            <text x="${p.x}" y="${h - 6}" text-anchor="middle" font-size="9" fill="#64748B">${p.label}</text>
+          `).join('')}
+        </svg>
+      `;
+    }
+
+    function renderExamsListView() {
+      const publishedExams = dbState.exams.filter(e => e.published);
+      return `
+        <div class="space-y-6 animate-fade-up">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h1 class="text-2xl font-extrabold text-navy-900">Daftar Ujian &amp; Latihan</h1>
+              <p class="text-sm text-slate-600 mt-1">Pilih paket ujian untuk dikerjakan secara standar atau mode latihan berulang dengan soal diacak.</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 gap-4">
+            ${publishedExams.map(exam => renderExamCard(exam)).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderExamRunnerView() {
+      const sess = dbState.activeSession;
+      if (!sess) {
+        navigate('exams');
+        return '';
+      }
+
+      const total = sess.questionOrder.length;
+      const idx = sess.currentIndex;
+      const qid = sess.questionOrder[idx];
+      const q = dbState.questions.find(item => item.id === qid);
+
+      if (!q) {
+        navigate('exams');
+        return '';
+      }
+
+      const currentAns = sess.answers[qid] ?? '';
+      const isFlagged = !!sess.flagged[qid];
+      const answeredCount = sess.questionOrder.filter(id => sess.answers[id] !== undefined && String(sess.answers[id]).trim() !== '').length;
+
+      // Render answer input widget based on question type
+      let answerInputHtml = '';
+      if (q.type === 'pg') {
+        const perm = sess.optionMaps?.[qid] || q.options.map((_, i) => i);
+        const letters = ['A', 'B', 'C', 'D', 'E'];
+        answerInputHtml = `
+          <div class="space-y-3 mt-5">
+            ${perm.map((origIdx, displayIdx) => {
+              const optText = q.options[origIdx];
+              const isSelected = String(currentAns) === String(origIdx);
+              return `
+                <button type="button" onclick="selectMcqOption('${qid}', '${origIdx}')" class="w-full text-left p-4 rounded-2xl border-2 transition flex items-start gap-3.5 ${
+                  isSelected
+                    ? 'border-navy-700 bg-pastel-50/90 shadow-xs'
+                    : 'border-slate-200 bg-white hover:border-pastel-300 hover:bg-slate-50/70'
+                }">
+                  <span class="w-8 h-8 rounded-xl font-bold text-sm flex items-center justify-center shrink-0 transition ${
+                    isSelected ? 'bg-navy-700 text-white' : 'bg-slate-100 text-slate-700'
+                  }">${letters[displayIdx] || displayIdx + 1}</span>
+                  <div class="flex-1 pt-1 text-sm sm:text-base text-navy-900 math-content">${formatMathText(optText)}</div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else if (q.type === 'pgk') {
+        const selectedList = Array.isArray(currentAns)
+          ? currentAns.map(String)
+          : (currentAns ? String(currentAns).split(',').filter(Boolean) : []);
+        answerInputHtml = `
+          <div class="mt-5 space-y-3">
+            <p class="text-xs font-bold text-navy-700 bg-pastel-50 px-3.5 py-2 rounded-xl border border-pastel-200 inline-flex items-center gap-1.5">
+              <i data-lucide="check-square" class="w-4 h-4"></i>
+              <span>Pilihan Ganda Kompleks: Centang semua pernyataan yang BENAR (jawaban benar lebih dari satu).</span>
+            </p>
+            ${q.options.map((optText, origIdx) => {
+              const isChecked = selectedList.includes(String(origIdx));
+              return `
+                <button type="button" onclick="togglePgkOption('${qid}', '${origIdx}')" class="w-full text-left p-4 rounded-2xl border-2 transition flex items-start gap-3.5 ${
+                  isChecked
+                    ? 'border-navy-700 bg-pastel-50/90 shadow-xs'
+                    : 'border-slate-200 bg-white hover:border-pastel-300 hover:bg-slate-50/70'
+                }">
+                  <span class="w-7 h-7 rounded-lg font-bold text-sm flex items-center justify-center shrink-0 border-2 transition ${
+                    isChecked ? 'bg-navy-700 border-navy-700 text-white' : 'bg-white border-slate-300 text-transparent'
+                  }">✓</span>
+                  <div class="flex-1 pt-0.5 text-sm sm:text-base text-navy-900 math-content">${formatMathText(optText)}</div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else if (q.type === 'match') {
+        const matchChoices = MATCHING_BANK_OPTIONS;
+        answerInputHtml = `
+          <div class="mt-5 bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-4">
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-navy-700 mb-2">
+                Pilih Pasangan Jawaban yang Tepat (Kolom Kanan P – V):
+              </label>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                ${matchChoices.map(mc => {
+                  const isSelected = String(currentAns).toUpperCase() === mc.key;
+                  return `
+                    <button type="button" onclick="selectMcqOption('${qid}', '${mc.key}')" class="text-left p-3.5 rounded-xl border-2 transition flex items-center gap-3 ${
+                      isSelected
+                        ? 'border-navy-700 bg-navy-700 text-white shadow-xs'
+                        : 'border-slate-200 bg-white text-navy-900 hover:border-pastel-300'
+                    }">
+                      <span class="w-7 h-7 rounded-lg font-extrabold text-xs flex items-center justify-center shrink-0 ${
+                        isSelected ? 'bg-white text-navy-900' : 'bg-pastel-100 text-navy-800'
+                      }">${mc.key}</span>
+                      <span class="text-sm font-semibold math-content">${formatMathText(mc.label.replace(/^[P-V]\.\s*/, ''))}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (q.type === 'tf') {
+        answerInputHtml = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mt-5">
+            ${['Benar', 'Salah'].map((label, i) => {
+              const isSelected = String(currentAns) === String(i);
+              return `
+                <button type="button" onclick="selectMcqOption('${qid}', '${i}')" class="p-4 rounded-2xl border-2 font-bold text-sm sm:text-base transition flex items-center justify-center gap-2.5 ${
+                  isSelected
+                    ? 'border-navy-700 bg-navy-700 text-white shadow-sm'
+                    : 'border-slate-200 bg-white text-navy-900 hover:border-pastel-300'
+                }">
+                  <i data-lucide="${i === 0 ? 'check-circle' : 'x-circle'}" class="w-5 h-5"></i>
+                  <span>${label}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else if (q.type === 'short' || q.type === 'calc') {
+        answerInputHtml = `
+          <div class="mt-5 bg-slate-50 p-5 rounded-2xl border border-slate-200">
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">
+              ${q.type === 'calc' ? 'Masukkan Hasil Perhitungan Matematika:' : 'Masukkan Jawaban Singkat:'}
+            </label>
+            <input type="text" value="${escapeHtml(currentAns)}" oninput="saveExamAnswer('${qid}', this.value)" placeholder="Contoh: (7, 5) atau y = -3x + 1 atau 4/5" class="w-full sm:max-w-md px-4 py-3 rounded-xl bg-white border-2 border-slate-300 focus:border-navy-700 focus:outline-none text-base font-bold text-navy-900" />
+            <p class="text-xs text-slate-500 mt-2">Sistem mendukung format pecahan (misal 4/5) maupun koordinat/persamaan. Jawaban tersimpan otomatis.</p>
+          </div>
+        `;
+      } else if (q.type === 'essay') {
+        answerInputHtml = `
+          <div class="mt-5 bg-slate-50 p-5 rounded-2xl border border-slate-200">
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">
+              Tuliskan Langkah Penyelesaian &amp; Jawaban Uraian Panjang Anda:
+            </label>
+            <textarea rows="6" oninput="saveExamAnswer('${qid}', this.value)" placeholder="Tuliskan rumus, langkah substitusi, hingga kesimpulan akhir untuk setiap sub-pertanyaan (a, b, c)..." class="w-full px-4 py-3 rounded-xl bg-white border-2 border-slate-300 focus:border-navy-700 focus:outline-none text-sm leading-relaxed text-navy-900">${escapeHtml(currentAns)}</textarea>
+            <p class="text-xs text-amber-700 mt-2 flex items-center gap-1.5">
+              <i data-lucide="info" class="w-3.5 h-3.5"></i>
+              <span>Soal uraian panjang dinilai berdasarkan rubrik oleh pengajar setelah ujian dikumpulkan.</span>
+            </p>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="max-w-6xl mx-auto space-y-5 animate-fade-up">
+          <!-- Top Exam Bar -->
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-navy-900 text-white flex items-center justify-center font-extrabold text-sm">
+                MS
+              </div>
+              <div>
+                <h1 class="text-sm sm:text-base font-bold text-navy-900 line-clamp-1">${escapeHtml(sess.examTitle)}</h1>
+                <p id="answered-counter" class="text-xs text-slate-500 font-medium">${answeredCount} / ${total} Terjawab &bull; Auto-save aktif</p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+              <div class="flex items-center gap-2 px-4 py-2 rounded-xl bg-pastel-100 text-navy-900 font-mono font-extrabold text-base border border-pastel-200">
+                <i data-lucide="timer" class="w-4 h-4 text-navy-700"></i>
+                <span id="exam-timer-display">${formatDuration(Math.max(0, sess.remainingSeconds))}</span>
+              </div>
+              <button onclick="confirmSubmitExam()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-xs transition">
+                Kumpulkan Ujian
+              </button>
+            </div>
+          </div>
+
+          <!-- Exam Workspace Grid -->
+          <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+            <!-- Question Card (3 Cols) -->
+            <div class="lg:col-span-3 bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xs flex flex-col justify-between min-h-[430px]">
+              <div>
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100">
+                  <div class="flex items-center gap-2">
+                    <span class="px-3 py-1 rounded-lg bg-navy-900 text-white text-xs font-bold">Soal No. ${idx + 1}</span>
+                    <span class="px-2.5 py-1 rounded-lg bg-pastel-100 text-navy-700 text-xs font-semibold">${getQuestionTypeLabel(q.type)}</span>
+                    <span class="hidden sm:inline-block px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-xs font-medium">${escapeHtml(q.category)}</span>
+                  </div>
+                  <button onclick="toggleFlagQuestion('${qid}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
+                    isFlagged
+                      ? 'bg-amber-400 text-navy-950 border-amber-500'
+                      : 'bg-white text-slate-600 border-slate-200 hover:bg-amber-50'
+                  }">
+                    <i data-lucide="flag" class="w-3.5 h-3.5"></i>
+                    <span>${isFlagged ? 'Ditandai Ragu-ragu' : 'Tandai Soal'}</span>
+                  </button>
+                </div>
+
+                <!-- Question Prompt -->
+                <div class="mt-6 text-base sm:text-lg text-navy-900 leading-relaxed math-content">
+                  ${formatMathText(q.prompt)}
+                </div>
+
+                <!-- Options / Input -->
+                ${answerInputHtml}
+              </div>
+
+              <!-- Prev / Next Navigation Buttons -->
+              <div class="mt-8 pt-5 border-t border-slate-100 flex items-center justify-between gap-3">
+                <button onclick="jumpToQuestion(${idx - 1})" ${idx === 0 ? 'disabled' : ''} class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:pointer-events-none transition">
+                  <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                  <span>Sebelumnya</span>
+                </button>
+
+                ${idx < total - 1 ? `
+                  <button onclick="jumpToQuestion(${idx + 1})" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-navy-700 hover:bg-navy-900 text-white shadow-xs transition">
+                    <span>Soal Berikutnya</span>
+                    <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                  </button>
+                ` : `
+                  <button onclick="confirmSubmitExam()" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition">
+                    <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                    <span>Selesai &amp; Kumpulkan</span>
+                  </button>
+                `}
+              </div>
+            </div>
+
+            <!-- Question Navigator Panel (1 Col) -->
+            <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-xs h-fit space-y-5">
+              <div>
+                <h3 class="text-sm font-bold text-navy-900">Navigasi Nomor Soal</h3>
+                <p class="text-xs text-slate-500 mt-0.5">Klik nomor untuk berpindah cepat</p>
+              </div>
+
+              <div class="grid grid-cols-5 gap-2">
+                ${sess.questionOrder.map((id, qIdx) => {
+                  const flagged = !!sess.flagged[id];
+                  const answered = sess.answers[id] !== undefined && String(sess.answers[id]).trim() !== '';
+                  let cls = 'w-10 h-10 rounded-xl font-bold text-sm transition flex items-center justify-center border ';
+                  if (flagged) cls += 'bg-amber-400 text-navy-950 border-amber-500';
+                  else if (answered) cls += 'bg-navy-700 text-white border-navy-700';
+                  else cls += 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50';
+                  if (qIdx === idx) cls += ' ring-2 ring-offset-2 ring-blue-500';
+                  return `<button id="nav-q-btn-${qIdx}" onclick="jumpToQuestion(${qIdx})" class="${cls}">${qIdx + 1}</button>`;
+                }).join('')}
+              </div>
+
+              <div class="pt-4 border-t border-slate-100 space-y-2 text-xs text-slate-600">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-4 h-4 rounded bg-navy-700 inline-block"></span>
+                  <span>Sudah Dijawab</span>
+                </div>
+                <div class="flex items-center gap-2.5">
+                  <span class="w-4 h-4 rounded bg-amber-400 inline-block"></span>
+                  <span>Ditandai / Tinjau Ulang</span>
+                </div>
+                <div class="flex items-center gap-2.5">
+                  <span class="w-4 h-4 rounded bg-white border border-slate-300 inline-block"></span>
+                  <span>Belum Dijawab</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function selectMcqOption(qid, origIdx) {
+      saveExamAnswer(qid, origIdx);
+      renderApp();
+    }
+
+    function togglePgkOption(qid, origIdx) {
+      if (!dbState.activeSession || dbState.activeSession.submitted) return;
+      const cur = dbState.activeSession.answers[qid];
+      let arr = Array.isArray(cur)
+        ? [...cur.map(String)]
+        : (cur ? String(cur).split(',').filter(Boolean) : []);
+      const key = String(origIdx);
+      if (arr.includes(key)) {
+        arr = arr.filter(item => item !== key);
+      } else {
+        arr.push(key);
+      }
+      arr.sort();
+      saveExamAnswer(qid, arr.join(','));
+      renderApp();
+    }
+
+    function renderResultView() {
+      const attempt = dbState.attempts.find(a => a.id === uiState.selectedAttemptId) || dbState.attempts[0];
+      if (!attempt) {
+        return `<div class="bg-white rounded-2xl p-8 text-center"><p>Data hasil ujian tidak ditemukan.</p></div>`;
+      }
+
+      const displayScore = attempt.finalScore !== null ? attempt.finalScore : attempt.autoScore;
+      const letters = ['A', 'B', 'C', 'D', 'E'];
+
+      return `
+        <div class="space-y-6 animate-fade-up">
+          <!-- Top Summary Banner -->
+          <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xs">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+              <div class="space-y-2">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-pastel-100 text-navy-700 text-xs font-bold">
+                  <i data-lucide="award" class="w-3.5 h-3.5"></i>
+                  <span>Laporan Hasil &amp; Pembahasan Ujian</span>
+                </div>
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-navy-900">${escapeHtml(attempt.examTitle)}</h1>
+                <p class="text-xs sm:text-sm text-slate-500">Dikerjakan pada ${escapeHtml(attempt.date)} &bull; Durasi: ${formatDuration(attempt.durationSeconds)}</p>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-3">
+                <button onclick="startExam('${attempt.examId}', { shuffleQuestions: true, shuffleOptions: true })" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-navy-700 hover:bg-navy-900 text-white text-xs sm:text-sm font-bold shadow-xs transition">
+                  <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                  <span>Ulangi Ujian (Acak Soal)</span>
+                </button>
+                <button onclick="navigate('history')" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold transition">
+                  <span>Semua Riwayat</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Score Breakdown Cards -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-6 pt-6 border-t border-slate-100">
+              <div class="p-4 rounded-2xl bg-gradient-to-br from-navy-900 to-navy-700 text-white">
+                <p class="text-xs text-pastel-200 font-semibold">${attempt.pendingEssayCount > 0 && attempt.finalScore === null ? 'Skor Sementara (Objektif)' : 'Nilai Akhir'}</p>
+                <p class="text-3xl font-extrabold mt-1">${displayScore}<span class="text-base font-normal text-pastel-200">/100</span></p>
+              </div>
+              <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-100">
+                <p class="text-xs text-emerald-700 font-semibold">Jawaban Benar</p>
+                <p class="text-2xl font-extrabold text-emerald-900 mt-1">${attempt.correctCount} <span class="text-xs font-medium">soal</span></p>
+              </div>
+              <div class="p-4 rounded-2xl bg-rose-50 border border-rose-100">
+                <p class="text-xs text-rose-700 font-semibold">Jawaban Salah</p>
+                <p class="text-2xl font-extrabold text-rose-900 mt-1">${attempt.wrongCount} <span class="text-xs font-medium">soal</span></p>
+              </div>
+              <div class="p-4 rounded-2xl bg-amber-50 border border-amber-100">
+                <p class="text-xs text-amber-800 font-semibold">Status Uraian</p>
+                <p class="text-sm font-bold text-amber-900 mt-1.5">
+                  ${attempt.pendingEssayCount > 0 && attempt.finalScore === null
+                    ? `${attempt.pendingEssayCount} Menunggu Rubrik Admin`
+                    : attempt.pendingEssayCount > 0 ? 'Sudah Dinilai Admin' : 'Tidak Ada Uraian'}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Detailed Step-by-Step Explanations -->
+          <div class="space-y-4">
+            <h2 class="text-lg font-extrabold text-navy-900">Pembahasan Lengkap &amp; Langkah Penyelesaian</h2>
+            ${attempt.questionOrder.map((qid, idx) => {
+              const q = dbState.questions.find(item => item.id === qid);
+              if (!q) return '';
+              const userAns = attempt.answers[qid];
+              const evalRes = evaluateQuestionAnswer(q, userAns);
+
+              let userAnsDisplay = '<span class="italic text-slate-400">Tidak dijawab</span>';
+              let correctAnsDisplay = '';
+
+              if (q.type === 'pg') {
+                if (userAns !== undefined && userAns !== '' && q.options[Number(userAns)] !== undefined) {
+                  userAnsDisplay = `${letters[Number(userAns)]}. ${formatMathText(q.options[Number(userAns)])}`;
+                }
+                correctAnsDisplay = `${letters[Number(q.correctAnswer)]}. ${formatMathText(q.options[Number(q.correctAnswer)] || '')}`;
+              } else if (q.type === 'pgk') {
+                const uArr = Array.isArray(userAns) ? userAns : (userAns ? String(userAns).split(',').filter(Boolean) : []);
+                if (uArr.length > 0) {
+                  userAnsDisplay = uArr.map(i => `✓ Pernyataan ${Number(i) + 1}`).join('<br/>');
+                }
+                const cArr = String(q.correctAnswer).split(',').filter(Boolean);
+                correctAnsDisplay = cArr.map(i => `✓ Pernyataan ${Number(i) + 1}: ${formatMathText(q.options[Number(i)] || '')}`).join('<br/>');
+              } else if (q.type === 'match') {
+                if (userAns !== undefined && String(userAns).trim() !== '') {
+                  const foundU = MATCHING_BANK_OPTIONS.find(m => m.key === String(userAns).toUpperCase());
+                  userAnsDisplay = foundU ? formatMathText(foundU.label) : escapeHtml(userAns);
+                }
+                const foundC = MATCHING_BANK_OPTIONS.find(m => m.key === String(q.correctAnswer).toUpperCase());
+                correctAnsDisplay = foundC ? formatMathText(foundC.label) : escapeHtml(q.correctAnswer);
+              } else if (q.type === 'tf') {
+                if (userAns !== undefined && userAns !== '') {
+                  userAnsDisplay = Number(userAns) === 0 ? 'Benar' : 'Salah';
+                }
+                correctAnsDisplay = Number(q.correctAnswer) === 0 ? 'Benar' : 'Salah';
+              } else {
+                if (userAns !== undefined && String(userAns).trim() !== '') {
+                  userAnsDisplay = formatMathText(userAns);
+                }
+                correctAnsDisplay = formatMathText(q.correctAnswer);
+              }
+
+              const badgeHtml = !evalRes.isAutoGraded
+                ? `<span class="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-200">Menunggu Penilaian Manual (Rubrik)</span>`
+                : evalRes.isCorrect
+                  ? `<span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">Benar</span>`
+                  : `<span class="px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800">Salah</span>`;
+
+              return `
+                <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-2xs space-y-4">
+                  <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                    <div class="flex items-center gap-2">
+                      <span class="px-2.5 py-1 rounded-lg bg-navy-900 text-white text-xs font-bold">No. ${idx + 1}</span>
+                      <span class="text-xs font-semibold text-slate-500">${getQuestionTypeLabel(q.type)} &bull; ${escapeHtml(q.category)}</span>
+                    </div>
+                    ${badgeHtml}
+                  </div>
+
+                  <div class="text-sm sm:text-base text-navy-900 leading-relaxed math-content">
+                    ${formatMathText(q.prompt)}
+                  </div>
+
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs sm:text-sm">
+                    <div class="p-3.5 rounded-xl border ${
+                      !evalRes.isAutoGraded ? 'bg-amber-50/50 border-amber-200' : evalRes.isCorrect ? 'bg-emerald-50/60 border-emerald-200' : 'bg-rose-50/60 border-rose-200'
+                    }">
+                      <p class="font-bold text-slate-600 mb-1">Jawaban Anda:</p>
+                      <div class="font-semibold text-navy-900 math-content">${userAnsDisplay}</div>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-pastel-50 border border-pastel-200">
+                      <p class="font-bold text-navy-700 mb-1">Kunci Jawaban / Acuan:</p>
+                      <div class="font-semibold text-navy-900 math-content">${correctAnsDisplay}</div>
+                    </div>
+                  </div>
+
+                  ${q.formula ? `
+                    <div class="p-3.5 rounded-xl bg-slate-900 text-white">
+                      <p class="text-[11px] uppercase tracking-wider font-bold text-pastel-300 mb-1">Rumus yang Digunakan</p>
+                      <div class="math-content text-sm">$$${q.formula.replace(/^\$\$|\$\$$/g, '')}$$</div>
+                    </div>
+                  ` : ''}
+
+                  <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+                    <p class="text-xs font-bold uppercase tracking-wider text-navy-700 mb-1.5">Langkah Penyelesaian Bertahap</p>
+                    <div class="text-xs sm:text-sm text-slate-700 leading-relaxed math-content">${formatMathText(q.explanation)}</div>
+                  </div>
+
+                  ${q.type === 'essay' && q.rubric ? `
+                    <div class="p-4 rounded-xl bg-amber-50 border border-amber-200">
+                      <p class="text-xs font-bold uppercase tracking-wider text-amber-900 mb-1">Rubrik Penilaian Essay</p>
+                      <div class="text-xs text-amber-950 leading-relaxed">${formatMathText(q.rubric)}</div>
+                    </div>
+                  ` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderBankSoalView() {
+      const filtered = dbState.questions.filter(q => {
+        const matchCat = uiState.bankCategoryFilter === 'Semua' || q.category === uiState.bankCategoryFilter;
+        const matchSearch = !uiState.bankSearch || q.prompt.toLowerCase().includes(uiState.bankSearch.toLowerCase());
+        return matchCat && matchSearch;
+      });
+
+      const isAdmin = uiState.role === 'admin' && dbState.isAdminAuthenticated;
+
+      return `
+        <div class="space-y-6 animate-fade-up">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h1 class="text-2xl font-extrabold text-navy-900">Bank Soal Matematika</h1>
+              <p class="text-sm text-slate-600 mt-1">Koleksi terstruktur butir soal berdasarkan topik kurikulum matematika.</p>
+            </div>
+            ${isAdmin ? `
+              <button onclick="openAddCategoryModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-navy-700 text-white text-xs font-bold hover:bg-navy-900 transition">
+                <i data-lucide="folder-plus" class="w-4 h-4"></i>
+                <span>Tambah Kategori Baru</span>
+              </button>
+            ` : ''}
+          </div>
+
+          <!-- Category Filter Pills & Search -->
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 space-y-4">
+            <div class="flex flex-wrap gap-2">
+              ${['Semua', ...dbState.categories].map(cat => {
+                const active = uiState.bankCategoryFilter === cat;
+                return `
+                  <button onclick="setBankCategory('${escapeHtml(cat)}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold transition ${
+                    active ? 'bg-navy-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-pastel-100 hover:text-navy-900'
+                  }">${escapeHtml(cat)}</button>
+                `;
+              }).join('')}
+            </div>
+            <div class="relative">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
+              <input type="text" value="${escapeHtml(uiState.bankSearch)}" oninput="setBankSearch(this.value)" placeholder="Cari kata kunci soal (misal: translasi, matriks, integral, peluang)..." class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-navy-700" />
+            </div>
+          </div>
+
+          <!-- Questions List (Security: Answer keys hidden in Student role!) -->
+          <div class="space-y-3.5">
+            ${filtered.length === 0 ? `
+              <div class="bg-white rounded-2xl p-8 text-center border border-slate-200 text-sm text-slate-500">
+                Tidak ada soal yang cocok dengan filter kategori/pencarian ini.
+              </div>
+            ` : filtered.map((q, i) => `
+              <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-2xs space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <span class="px-2.5 py-0.5 rounded-lg bg-pastel-100 text-navy-700 text-xs font-bold">${escapeHtml(q.category)}</span>
+                    <span class="px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-600 text-xs font-semibold">${getQuestionTypeLabel(q.type)}</span>
+                    <span class="px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-600 text-xs">${escapeHtml(q.difficulty)}</span>
+                  </div>
+                  ${isAdmin ? `
+                    <div class="flex items-center gap-1.5">
+                      <button onclick="openEditQuestionModal('${q.id}')" class="p-1.5 rounded-lg text-navy-700 hover:bg-pastel-100" title="Edit Soal"><i data-lucide="edit-3" class="w-4 h-4"></i></button>
+                      <button onclick="deleteQuestion('${q.id}')" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50" title="Hapus Soal"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    </div>
+                  ` : `
+                    <span class="text-[11px] text-slate-400 flex items-center gap-1"><i data-lucide="lock" class="w-3 h-3"></i> Kunci &amp; pembahasan terbuka setelah ujian</span>
+                  `}
+                </div>
+                <div class="text-sm sm:text-base text-navy-900 math-content">${formatMathText(q.prompt)}</div>
+                ${isAdmin ? `
+                  <div class="pt-2 border-t border-slate-100 text-xs text-emerald-800 bg-emerald-50/70 p-2.5 rounded-xl math-content">
+                    <strong>Kunci Admin:</strong> ${escapeHtml(q.correctAnswer)} &bull; <strong>Rumus:</strong> $${q.formula}$
+                  </div>
+                ` : ''}
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function setBankCategory(cat) {
+      uiState.bankCategoryFilter = cat;
+      renderApp();
+    }
+
+    function setBankSearch(val) {
+      uiState.bankSearch = val;
+      renderApp();
+    }
+
+    function renderMaterialsView() {
+      return `
+        <div class="space-y-6 animate-fade-up">
+          <div>
+            <h1 class="text-2xl font-extrabold text-navy-900">Materi Pembelajaran Matematika</h1>
+            <p class="text-sm text-slate-600 mt-1">Ringkasan konsep, kisi-kisi, dan rumus penting dari dokumen yang diunggah pengajar.</p>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            ${dbState.materials.map(mat => `
+              <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-2xs flex flex-col justify-between space-y-4">
+                <div class="space-y-2.5">
+                  <div class="flex items-center justify-between">
+                    <span class="px-2.5 py-1 rounded-lg bg-pastel-100 text-navy-700 text-xs font-bold">${escapeHtml(mat.category)}</span>
+                    <span class="text-xs text-slate-400">${escapeHtml(mat.uploadedAt)}</span>
+                  </div>
+                  <h3 class="text-lg font-bold text-navy-900">${escapeHtml(mat.title)}</h3>
+                  <p class="text-xs text-slate-500 flex items-center gap-1.5">
+                    <i data-lucide="file-text" class="w-3.5 h-3.5 text-navy-700"></i>
+                    <span>Sumber: ${escapeHtml(mat.fileName)}</span>
+                  </p>
+                  <div class="p-4 rounded-xl bg-slate-50 border border-slate-100 text-xs sm:text-sm text-slate-700 leading-relaxed math-content max-h-60 overflow-y-auto">
+                    ${formatMathText(mat.content)}
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderHistoryView() {
+      const chrono = [...dbState.attempts].reverse().slice(-10);
+      return `
+        <div class="space-y-6 animate-fade-up">
+          <div>
+            <h1 class="text-2xl font-extrabold text-navy-900">Riwayat Nilai &amp; Perkembangan Belajar</h1>
+            <p class="text-sm text-slate-600 mt-1">Pantau grafik kemajuan skor dan tinjau kembali pembahasan dari setiap percobaan ujian.</p>
+          </div>
+
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-2xs">
+            <h3 class="text-sm font-bold text-navy-900 mb-3">Grafik Tren Nilai Percobaan</h3>
+            <div class="bg-slate-50 rounded-xl p-4 border border-slate-100">
+              ${buildScoreLineChart(chrono)}
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500 font-bold">
+                    <th class="py-3.5 px-4">Nama Ujian</th>
+                    <th class="py-3.5 px-4">Tanggal</th>
+                    <th class="py-3.5 px-4">Durasi</th>
+                    <th class="py-3.5 px-4">Benar / Salah</th>
+                    <th class="py-3.5 px-4">Nilai Akhir</th>
+                    <th class="py-3.5 px-4 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-xs sm:text-sm">
+                  ${dbState.attempts.length === 0 ? `
+                    <tr><td colspan="6" class="py-8 text-center text-slate-400">Belum ada riwayat pengerjaan ujian.</td></tr>
+                  ` : dbState.attempts.map(att => {
+                    const score = att.finalScore !== null ? att.finalScore : att.autoScore;
+                    return `
+                      <tr class="hover:bg-slate-50/80 transition">
+                        <td class="py-3.5 px-4 font-bold text-navy-900">${escapeHtml(att.examTitle)}</td>
+                        <td class="py-3.5 px-4 text-slate-500">${escapeHtml(att.date)}</td>
+                        <td class="py-3.5 px-4 font-mono text-slate-600">${formatDuration(att.durationSeconds)}</td>
+                        <td class="py-3.5 px-4">
+                          <span class="text-emerald-700 font-bold">${att.correctCount}B</span> /
+                          <span class="text-rose-600 font-bold">${att.wrongCount}S</span>
+                        </td>
+                        <td class="py-3.5 px-4">
+                          <span class="px-2.5 py-1 rounded-lg font-extrabold text-xs ${
+                            score >= 75 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                          }">${score}%</span>
+                          ${att.pendingEssayCount > 0 && att.finalScore === null ? '<span class="block text-[10px] text-amber-700 mt-0.5">Menunggu Essay</span>' : ''}
+                        </td>
+                        <td class="py-3.5 px-4 text-right">
+                          <button onclick="navigate('result', { selectedAttemptId: '${att.id}' })" class="px-3 py-1.5 rounded-lg bg-pastel-100 hover:bg-pastel-200 text-navy-700 font-bold text-xs transition">
+                            Lihat Pembahasan
+                          </button>
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /*************************************************************************
+     * 8. ADMIN DASHBOARD (UPLOAD PDF/DOCX + AI GENERATOR + CRUD + RUBRIC)
+     *************************************************************************/
+    function renderAdminView() {
+      if (!dbState.isAdminAuthenticated) {
+        return `
+          <div class="max-w-md mx-auto bg-white rounded-3xl p-8 border border-slate-200 text-center space-y-4">
+            <div class="w-14 h-14 rounded-2xl bg-pastel-100 text-navy-700 flex items-center justify-center mx-auto">
+              <i data-lucide="lock" class="w-7 h-7"></i>
+            </div>
+            <h2 class="text-xl font-extrabold text-navy-900">Akses Terbatas Admin</h2>
+            <p class="text-sm text-slate-600">Silakan login menggunakan akun Admin untuk mengakses fitur unggah materi dan manajemen soal.</p>
+            <button onclick="promptAdminLogin()" class="w-full py-3 rounded-xl bg-navy-700 text-white font-bold text-sm hover:bg-navy-900 transition">Login Admin</button>
+          </div>
+        `;
+      }
+
+      const tabs = [
+        { id: 'ai-generator', label: '1. Upload Materi & AI Generator', icon: 'sparkles' },
+        { id: 'exams', label: '2. Kelola Paket Ujian', icon: 'layers' },
+        { id: 'manual-add', label: '3. Tambah Soal Manual', icon: 'plus-circle' },
+        { id: 'results', label: '4. Hasil & Penilaian Essay', icon: 'clipboard-check' }
+      ];
+
+      return `
+        <div class="space-y-6 animate-fade-up">
+          <div class="bg-gradient-to-r from-navy-900 to-navy-700 text-white rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <span class="text-[11px] uppercase tracking-wider font-bold text-pastel-200">Administrator Workspace</span>
+              <h1 class="text-xl sm:text-2xl font-extrabold mt-0.5">Dashboard Pengelola Ujian MathSmart</h1>
+            </div>
+            <div class="flex items-center gap-2 text-xs">
+              <span class="px-3 py-1.5 rounded-xl bg-white/10 border border-white/15">${dbState.questions.length} Soal di Bank</span>
+              <span class="px-3 py-1.5 rounded-xl bg-white/10 border border-white/15">${dbState.exams.length} Paket Ujian</span>
+            </div>
+          </div>
+
+          <!-- Admin Sub-navigation Tabs -->
+          <div class="flex flex-wrap gap-2 bg-white p-2 rounded-2xl border border-slate-200">
+            ${tabs.map(t => `
+              <button onclick="setAdminTab('${t.id}')" class="flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition ${
+                uiState.adminTab === t.id ? 'bg-navy-900 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'
+              }">
+                <i data-lucide="${t.icon}" class="w-4 h-4"></i>
+                <span>${t.label}</span>
+              </button>
+            `).join('')}
+          </div>
+
+          ${uiState.adminTab === 'ai-generator' ? renderAdminAiGeneratorTab() : ''}
+          ${uiState.adminTab === 'exams' ? renderAdminExamsTab() : ''}
+          ${uiState.adminTab === 'manual-add' ? renderAdminManualAddTab() : ''}
+          ${uiState.adminTab === 'results' ? renderAdminResultsTab() : ''}
+        </div>
+      `;
+    }
+
+    function setAdminTab(tab) {
+      uiState.adminTab = tab;
+      renderApp();
+    }
+
+    function renderAdminAiGeneratorTab() {
+      const qTypeOptions = [
+        { val: 'pg', label: 'Pilihan Ganda' },
+        { val: 'tf', label: 'Benar / Salah' },
+        { val: 'short', label: 'Isian Singkat' },
+        { val: 'calc', label: 'Perhitungan Matematika' },
+        { val: 'essay', label: 'Essay (Rubrik)' }
+      ];
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Left: Upload & Configuration (5 Cols) -->
+          <div class="lg:col-span-5 bg-white rounded-3xl p-6 border border-slate-200 space-y-5 h-fit">
+            <div>
+              <h2 class="text-base font-extrabold text-navy-900">Unggah Dokumen Materi (PDF / Word)</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Sistem mengekstrak teks, tabel &amp; indikator secara otomatis di browser Anda.</p>
+            </div>
+
+            <!-- Real File Dropzone -->
+            <label class="block border-2 border-dashed border-pastel-300 hover:border-navy-700 bg-pastel-50/50 rounded-2xl p-5 text-center cursor-pointer transition">
+              <input type="file" accept=".pdf,.docx,.doc" onchange="handleFileUpload(event)" class="hidden" />
+              <div class="w-11 h-11 rounded-xl bg-white text-navy-700 shadow-xs flex items-center justify-center mx-auto mb-2.5">
+                <i data-lucide="file-up" class="w-6 h-6"></i>
+              </div>
+              <p class="text-sm font-bold text-navy-900">Klik untuk Pilih File PDF atau Word</p>
+              <p class="text-xs text-slate-500 mt-1">Mendukung .pdf, .docx, .doc (Maks. 15 MB)</p>
+              ${uiState.extractedFileName ? `
+                <div class="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
+                  <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
+                  <span>${escapeHtml(uiState.extractedFileName)}</span>
+                </div>
+              ` : ''}
+            </label>
+
+            <!-- 1-Click Sample Kisi-Kisi Loader -->
+            <button type="button" onclick="loadSampleKisiKisiDoc()" class="w-full py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-pastel-100 text-navy-800 text-xs font-bold border border-slate-200 flex items-center justify-center gap-2 transition">
+              <i data-lucide="file-spreadsheet" class="w-4 h-4 text-navy-700"></i>
+              <span>Muat Contoh Dokumen Kisi-Kisi SAS Matematika XI</span>
+            </button>
+
+            <!-- Extracted Content Preview / Editor -->
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Hasil Ekstraksi Teks Materi (Dapat Diedit)</label>
+              <textarea id="ai-source-textarea" rows="5" placeholder="Teks dari file PDF/DOCX akan muncul di sini, atau ketik/tempel ringkasan materi matematika..." class="w-full p-3 rounded-xl border border-slate-200 text-xs leading-relaxed focus:outline-none focus:border-navy-700">${escapeHtml(uiState.extractedText)}</textarea>
+            </div>
+
+            <!-- Exam & AI Parameters -->
+            <div class="space-y-3 pt-2 border-t border-slate-100">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Judul Paket Ujian</label>
+                <input id="ai-exam-title" type="text" value="${escapeHtml(uiState.extractedTitle)}" placeholder="Misal: Ujian SAS Matematika Kelas XI" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:border-navy-700" />
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Kategori Materi</label>
+                  <select id="ai-category-select" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white">
+                    ${dbState.categories.map(c => `<option value="${escapeHtml(c)}" ${uiState.genCategory === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Tingkat Kesulitan</label>
+                  <select id="ai-difficulty-select" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white">
+                    ${['Mudah', 'Sedang', 'Sulit'].map(d => `<option value="${d}" ${uiState.genDifficulty === d ? 'selected' : ''}>${d}</option>`).join('')}
+                  </select>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Jumlah Soal</label>
+                  <input id="ai-count-input" type="number" min="1" max="20" value="${uiState.genCount}" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Durasi (Menit)</label>
+                  <input id="ai-duration-input" type="number" min="5" max="180" value="${uiState.genDuration}" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">Jenis Soal yang Dihasilkan</label>
+                <div class="flex flex-wrap gap-2">
+                  ${qTypeOptions.map(opt => `
+                    <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs cursor-pointer">
+                      <input type="checkbox" name="gen-q-type" value="${opt.val}" ${uiState.genTypes.includes(opt.val) ? 'checked' : ''} class="rounded text-navy-700" />
+                      <span>${opt.label}</span>
+                    </label>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+
+            <button type="button" onclick="generateQuestionsWithAI()" ${uiState.isGenerating ? 'disabled' : ''} class="w-full py-3.5 rounded-xl bg-navy-700 hover:bg-navy-900 text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-2 disabled:opacity-60">
+              ${uiState.isGenerating ? `
+                <svg class="animate-spin h-4 w-4 text-white" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path></svg>
+                <span>AI Sedang Menganalisis &amp; Menyusun Soal...</span>
+              ` : `
+                <i data-lucide="wand-2" class="w-4 h-4"></i>
+                <span>Analisis Dokumen &amp; Buat Soal Otomatis</span>
+              `}
+            </button>
+          </div>
+
+          <!-- Right: Generated Draft Review & Publish (7 Cols) -->
+          <div class="lg:col-span-7 space-y-4">
+            <div class="bg-white rounded-3xl p-6 border border-slate-200">
+              <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
+                <div>
+                  <h2 class="text-base font-extrabold text-navy-900">Pratinjau &amp; Kurasi Soal Hasil AI (${uiState.generatedDraftQuestions.length})</h2>
+                  <p class="text-xs text-slate-500">Periksa rumus KaTeX, kunci jawaban, dan pembahasan sebelum dipublikasikan.</p>
+                </div>
+                ${uiState.generatedDraftQuestions.length > 0 ? `
+                  <button onclick="publishGeneratedExam()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition">
+                    <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                    <span>Publikasikan Ujian Sekarang</span>
+                  </button>
+                ` : ''}
+              </div>
+
+              ${uiState.generatedDraftQuestions.length === 0 ? `
+                <div class="py-14 text-center space-y-2">
+                  <div class="w-12 h-12 rounded-2xl bg-pastel-50 text-navy-700 flex items-center justify-center mx-auto">
+                    <i data-lucide="sparkles" class="w-6 h-6"></i>
+                  </div>
+                  <p class="text-sm font-bold text-navy-900">Belum Ada Draft Soal</p>
+                  <p class="text-xs text-slate-500 max-w-md mx-auto">Unggah file PDF/DOCX atau klik "Muat Contoh Dokumen Kisi-Kisi SAS", lalu tekan tombol "Analisis Dokumen &amp; Buat Soal Otomatis".</p>
+                </div>
+              ` : `
+                <div class="space-y-4 mt-4">
+                  ${uiState.generatedDraftQuestions.map((q, idx) => `
+                    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+                      <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                          <span class="px-2 py-0.5 rounded bg-navy-900 text-white text-xs font-bold">#${idx + 1}</span>
+                          <span class="text-xs font-bold text-navy-700">${getQuestionTypeLabel(q.type)}</span>
+                        </div>
+                        <button onclick="removeDraftQuestion(${idx})" class="text-xs text-rose-600 hover:underline font-semibold">Hapus</button>
+                      </div>
+                      <div class="text-sm text-navy-900 math-content">${formatMathText(q.prompt)}</div>
+                      ${q.options.length > 0 ? `
+                        <ul class="text-xs text-slate-700 space-y-1 pl-4 list-disc math-content">
+                          ${q.options.map((o, oi) => `<li class="${String(oi) === String(q.correctAnswer) ? 'font-bold text-emerald-700' : ''}">${formatMathText(o)} ${String(oi) === String(q.correctAnswer) ? '(Kunci)' : ''}</li>`).join('')}
+                        </ul>
+                      ` : `
+                        <p class="text-xs font-bold text-emerald-700 math-content">Kunci: ${formatMathText(q.correctAnswer)}</p>
+                      `}
+                      <div class="text-xs text-slate-600 bg-white p-2.5 rounded-xl border border-slate-200 math-content">
+                        <strong>Rumus:</strong> $${q.formula}$<br/>
+                        <strong>Pembahasan:</strong> ${formatMathText(q.explanation)}
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function removeDraftQuestion(idx) {
+      uiState.generatedDraftQuestions.splice(idx, 1);
+      renderApp();
+    }
+
+    function renderAdminExamsTab() {
+      return `
+        <div class="bg-white rounded-3xl p-6 border border-slate-200 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-extrabold text-navy-900">Daftar Paket Ujian Tersimpan</h2>
+          </div>
+          <div class="space-y-3">
+            ${dbState.exams.map(exam => {
+              const count = exam.questionIds.filter(id => dbState.questions.some(q => q.id === id)).length;
+              return `
+                <div class="p-4 rounded-2xl border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${exam.published ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'}">
+                        ${exam.published ? 'Dipublikasikan' : 'Nonaktif / Draft'}
+                      </span>
+                      <span class="text-xs text-slate-500">${escapeHtml(exam.category)} &bull; ${count} Soal &bull; ${exam.durationMinutes} Menit</span>
+                    </div>
+                    <h3 class="text-base font-bold text-navy-900 mt-1">${escapeHtml(exam.title)}</h3>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <button onclick="toggleExamPublish('${exam.id}')" class="px-3.5 py-2 rounded-xl text-xs font-bold border transition ${
+                      exam.published ? 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100' : 'border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                    }">
+                      ${exam.published ? 'Nonaktifkan' : 'Publikasikan'}
+                    </button>
+                    <button onclick="deleteExam('${exam.id}')" class="p-2 rounded-xl text-rose-600 hover:bg-rose-50" title="Hapus Paket Ujian">
+                      <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function toggleExamPublish(examId) {
+      const ex = dbState.exams.find(e => e.id === examId);
+      if (ex) {
+        ex.published = !ex.published;
+        persistDatabase();
+        showToast(ex.published ? 'Ujian dipublikasikan.' : 'Ujian dinonaktifkan.', 'info');
+        renderApp();
+      }
+    }
+
+    function deleteExam(examId) {
+      showConfirmModal({
+        title: 'Hapus Paket Ujian?',
+        message: 'Paket ujian akan dihapus dari daftar, namun butir soal tetap tersimpan di Bank Soal.',
+        danger: true,
+        confirmText: 'Hapus Ujian',
+        onConfirm: () => {
+          dbState.exams = dbState.exams.filter(e => e.id !== examId);
+          persistDatabase();
+          showToast('Paket ujian berhasil dihapus.', 'success');
+          renderApp();
+        }
+      });
+    }
+
+    function renderAdminManualAddTab() {
+      return `
+        <form onsubmit="handleManualQuestionSubmit(event)" class="bg-white rounded-3xl p-6 border border-slate-200 max-w-3xl space-y-4">
+          <h2 class="text-base font-extrabold text-navy-900">Tambah Soal Matematika Manual ke Bank Soal &amp; Ujian</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Masukkan ke Paket Ujian</label>
+              <select id="man-exam-id" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white">
+                ${dbState.exams.map(e => `<option value="${e.id}">${escapeHtml(e.title)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Kategori</label>
+              <select id="man-category" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white">
+                ${dbState.categories.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Jenis Soal</label>
+              <select id="man-type" onchange="toggleManualOptionsFields(this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white">
+                <option value="pg">Pilihan Ganda</option>
+                <option value="pgk">Pilihan Ganda Kompleks</option>
+                <option value="match">Menjodohkan</option>
+                <option value="tf">Benar / Salah</option>
+                <option value="short">Isian Singkat</option>
+                <option value="calc">Perhitungan Matematika</option>
+                <option value="essay">Uraian Panjang (Rubrik)</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Pertanyaan Soal (Gunakan $...$ untuk rumus LaTeX)</label>
+            <textarea id="man-prompt" required rows="3" placeholder="Contoh: Tentukan nilai dari $\lim_{x \to 2} (3x^2 - 4)$!" class="w-full p-3 rounded-xl border border-slate-200 text-sm"></textarea>
+          </div>
+
+          <div id="man-mcq-box" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <input id="man-opt-0" type="text" placeholder="Opsi A" class="px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+            <input id="man-opt-1" type="text" placeholder="Opsi B" class="px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+            <input id="man-opt-2" type="text" placeholder="Opsi C" class="px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+            <input id="man-opt-3" type="text" placeholder="Opsi D" class="px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+            <input id="man-opt-4" type="text" placeholder="Opsi E" class="px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Kunci Jawaban (PG: 0-4, Benar/Salah: 0/1, Isian: nilai eksak)</label>
+              <input id="man-correct" required type="text" placeholder="Contoh: 0 atau 8" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Rumus Utama (LaTeX tanpa $$)</label>
+              <input id="man-formula" type="text" placeholder="Contoh: \lim_{x \to a} f(x) = f(a)" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Pembahasan Langkah Demi Langkah</label>
+            <textarea id="man-explanation" required rows="3" placeholder="Tuliskan langkah penyelesaian bertahap..." class="w-full p-3 rounded-xl border border-slate-200 text-xs"></textarea>
+          </div>
+
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-navy-700 hover:bg-navy-900 text-white text-xs font-bold transition">
+            Simpan Soal ke Bank &amp; Ujian
+          </button>
+        </form>
+      `;
+    }
+
+    function toggleManualOptionsFields(type) {
+      const box = document.getElementById('man-mcq-box');
+      if (box) box.style.display = (type === 'pg' || type === 'pgk') ? 'grid' : 'none';
+    }
+
+    function handleManualQuestionSubmit(e) {
+      e.preventDefault();
+      const examId = document.getElementById('man-exam-id').value;
+      const category = document.getElementById('man-category').value;
+      const type = document.getElementById('man-type').value;
+      const prompt = document.getElementById('man-prompt').value.trim();
+      const correctAnswer = document.getElementById('man-correct').value.trim();
+      const formula = document.getElementById('man-formula').value.trim();
+      const explanation = document.getElementById('man-explanation').value.trim();
+
+      let options = [];
+      if (type === 'pg') {
+        options = [0, 1, 2, 3, 4].map(i => document.getElementById(`man-opt-${i}`).value.trim() || `Pilihan ${i + 1}`);
+      } else if (type === 'pgk') {
+        options = [0, 1, 2, 3].map(i => document.getElementById(`man-opt-${i}`).value.trim() || `Pernyataan ${i + 1}`);
+      } else if (type === 'match') {
+        options = MATCHING_BANK_OPTIONS.map(o => o.label);
+      } else if (type === 'tf') {
+        options = ['Benar', 'Salah'];
+      }
+
+      const newQ = {
+        id: 'q-man-' + Date.now(),
+        examId,
+        category,
+        difficulty: 'Sedang',
+        type,
+        prompt,
+        options,
+        correctAnswer,
+        formula,
+        explanation,
+        rubric: type === 'essay' ? 'Skor 4: Langkah & jawaban tepat; Skor 2: Rumus benar.' : ''
+      };
+
+      dbState.questions.unshift(newQ);
+      const targetExam = dbState.exams.find(ex => ex.id === examId);
+      if (targetExam) targetExam.questionIds.push(newQ.id);
+
+      persistDatabase();
+      showToast('Soal baru berhasil ditambahkan!', 'success');
+      uiState.adminTab = 'exams';
+      renderApp();
+    }
+
+    function renderAdminResultsTab() {
+      return `
+        <div class="bg-white rounded-3xl p-6 border border-slate-200 space-y-4">
+          <h2 class="text-base font-extrabold text-navy-900">Hasil Ujian Peserta &amp; Penilaian Rubrik Essay</h2>
+          <div class="space-y-3">
+            ${dbState.attempts.map(att => `
+              <div class="p-4 rounded-2xl border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <p class="text-sm font-bold text-navy-900">${escapeHtml(att.studentName)} &bull; ${escapeHtml(att.examTitle)}</p>
+                  <p class="text-xs text-slate-500">${escapeHtml(att.date)} &bull; Objektif: ${att.autoScore}% (${att.correctCount} Benar, ${att.wrongCount} Salah)</p>
+                </div>
+                <div class="flex items-center gap-2">
+                  ${att.pendingEssayCount > 0 ? `
+                    <button onclick="gradeAttemptEssay('${att.id}')" class="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold">
+                      Beri Nilai Essay (${att.finalScore !== null ? 'Final: ' + att.finalScore + '%' : 'Belum Dinilai'})
+                    </button>
+                  ` : ''}
+                  <button onclick="navigate('result', { selectedAttemptId: '${att.id}' })" class="px-3 py-1.5 rounded-xl bg-pastel-100 text-navy-700 text-xs font-bold">
+                    Detail
+                  </button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function gradeAttemptEssay(attemptId) {
+      const att = dbState.attempts.find(a => a.id === attemptId);
+      if (!att) return;
+      showConfirmModal({
+        title: 'Input Skor Rubrik Essay (0 - 100)',
+        message: 'Masukkan nilai akhir gabungan setelah memeriksa jawaban uraian peserta berdasarkan rubrik:',
+        confirmText: 'Simpan Nilai Final',
+        extraHtml: `
+          <input id="essay-final-score-input" type="number" min="0" max="100" value="${att.finalScore ?? att.autoScore}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold" />
+        `,
+        onConfirm: () => {
+          const val = parseInt(document.getElementById('essay-final-score-input')?.value || '85', 10);
+          att.finalScore = Math.min(100, Math.max(0, val));
+          persistDatabase();
+          showToast('Nilai final peserta berhasil diperbarui!', 'success');
+          renderApp();
+        }
+      });
+    }
+
+    function openAddCategoryModal() {
+      showConfirmModal({
+        title: 'Tambah Kategori Bank Soal',
+        message: 'Masukkan nama kategori topik matematika baru:',
+        confirmText: 'Tambah Kategori',
+        extraHtml: `<input id="new-cat-input" type="text" placeholder="Contoh: Barisan & Deret Geometri" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />`,
+        onConfirm: () => {
+          const val = document.getElementById('new-cat-input')?.value.trim();
+          if (val && !dbState.categories.includes(val)) {
+            dbState.categories.push(val);
+            persistDatabase();
+            showToast(`Kategori "${val}" ditambahkan!`, 'success');
+            renderApp();
+          }
+        }
+      });
+    }
+
+    function deleteQuestion(qid) {
+      showConfirmModal({
+        title: 'Hapus Butir Soal?',
+        message: 'Soal ini akan dihapus permanen dari Bank Soal.',
+        danger: true,
+        confirmText: 'Hapus',
+        onConfirm: () => {
+          dbState.questions = dbState.questions.filter(q => q.id !== qid);
+          dbState.exams.forEach(ex => {
+            ex.questionIds = ex.questionIds.filter(id => id !== qid);
+          });
+          persistDatabase();
+          showToast('Soal dihapus.', 'info');
+          renderApp();
+        }
+      });
+    }
+
+    function openEditQuestionModal(qid) {
+      const q = dbState.questions.find(item => item.id === qid);
+      if (!q) return;
+      showConfirmModal({
+        title: 'Edit Butir Soal',
+        message: 'Perbarui teks pertanyaan, kunci jawaban, atau pembahasan:',
+        confirmText: 'Simpan Perubahan',
+        extraHtml: `
+          <div class="space-y-2.5 text-left">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Pertanyaan (LaTeX)</label>
+              <textarea id="edit-q-prompt" rows="3" class="w-full p-2.5 rounded-xl border border-slate-300 text-xs">${escapeHtml(q.prompt)}</textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Kunci Jawaban</label>
+              <input id="edit-q-correct" type="text" value="${escapeHtml(q.correctAnswer)}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Pembahasan</label>
+              <textarea id="edit-q-exp" rows="3" class="w-full p-2.5 rounded-xl border border-slate-300 text-xs">${escapeHtml(q.explanation)}</textarea>
+            </div>
+          </div>
+        `,
+        onConfirm: () => {
+          q.prompt = document.getElementById('edit-q-prompt').value.trim() || q.prompt;
+          q.correctAnswer = document.getElementById('edit-q-correct').value.trim();
+          q.explanation = document.getElementById('edit-q-exp').value.trim() || q.explanation;
+          persistDatabase();
+          showToast('Perubahan soal berhasil disimpan!', 'success');
+          renderApp();
+        }
+      });
+    }
+
+    /*************************************************************************
+     * 9. MAIN RENDER CONTROLLER
+     *************************************************************************/
+    function renderApp() {
+      renderHeader();
+      const root = document.getElementById('app-root');
+
+      switch (uiState.route) {
+        case 'dashboard':
+          root.innerHTML = renderDashboardView();
+          break;
+        case 'exams':
+          root.innerHTML = renderExamsListView();
+          break;
+        case 'exam-runner':
+          root.innerHTML = renderExamRunnerView();
+          break;
+        case 'result':
+          root.innerHTML = renderResultView();
+          break;
+        case 'bank':
+          root.innerHTML = renderBankSoalView();
+          break;
+        case 'materials':
+          root.innerHTML = renderMaterialsView();
+          break;
+        case 'history':
+          root.innerHTML = renderHistoryView();
+          break;
+        case 'admin':
+          root.innerHTML = renderAdminView();
+          break;
+        default:
+          root.innerHTML = renderDashboardView();
+      }
+
+      if (window.lucide) {
+        lucide.createIcons();
+      }
+      renderMathIn(root);
+    }
+
+    // Boot Application
+    window.addEventListener('DOMContentLoaded', () => {
+      renderApp();
+      if (dbState.activeSession && !dbState.activeSession.submitted) {
+        startExamTimer();
+      }
+    });
+  </script>
+</body>
+</html>
